@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+@theme {
+  /* Brand Palette */
+  --color-cream: #F8F1E7;
+  --color-card: #FFFBF5;
+  --color-beige: #F1E7D8;
+  --color-chocolate: #3A2321;
+  --color-primary: #4A2A18;
+  --color-gold: #B8893B;
+  --color-gold-dark: #9A6F2A;
+  --color-espresso: #2B1D16;
+  --color-muted: #7A685C;
+  --color-border: #E6D9C6;
+  --color-plum: #5A2D3A;
+
+  /* Admin & Status Palette */
+  --color-admin-sidebar: #111111;
+  --color-gold-light: #D4AF5A;
+  --color-gold-deep: #A67C2E;
+  --color-success: #2E9E5B;
+  --color-error: #D64545;
+  --color-status-processing-bg: #F4E2A6;
+  --color-status-processing-text: #8A6A14;
+  --color-status-shipped-bg: #DCE8F7;
+  --color-status-shipped-text: #2D5E9E;
+
+  /* Typography */
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Lato", -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Radius & Elevation */
+  --radius-card: 6px;
+  --radius-btn: 4px;
+  --shadow-soft: 0 4px 20px rgba(43, 29, 22, 0.06);
+  --shadow-card: 0 2px 12px rgba(43, 29, 22, 0.05);
+  --shadow-dropdown: 0 12px 32px rgba(43, 29, 22, 0.1);
+}
+
+@layer base {
+  html {
+    background-color: var(--color-cream);
+    color: var(--color-espresso);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .bg-admin-gold-gradient {
+    background-image: linear-gradient(90deg, var(--color-gold-light) 0%, var(--color-gold-deep) 100%);
+  }
+
+  .shimmer-bone {
+    background-image: linear-gradient(
+      90deg,
+      var(--color-beige) 0%,
+      var(--color-card) 50%,
+      var(--color-beige) 100%
+    );
+    background-size: 200% 100%;
+    animation: ahra-shimmer 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes ahra-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer-bone {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
