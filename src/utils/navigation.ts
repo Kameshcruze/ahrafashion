@@ -24,10 +24,11 @@ export const PRIMARY_NAV_ITEMS: NavItem[] = [
     children: [
       { label: 'All Dresses', to: '/dresses', description: 'Explore the complete women’s edit' },
       { label: 'Anarkali', to: '/dresses/anarkali', description: 'Flowing festive & embroidered silhouettes' },
-      { label: 'Sarees', to: '/dresses/sarees', description: 'Graceful drapes for celebrations' },
-      { label: 'Kurtis', to: '/dresses/kurtis', description: 'Refined everyday & festive kurtis' },
-      { label: 'Co-ord Sets', to: '/dresses/co-ord-sets', description: 'Modern tailored two-piece ensembles' },
-      { label: 'Gowns & Lehengas', to: '/dresses/gowns', description: 'Statement evening & occasion wear' },
+      { label: 'Kurti', to: '/dresses/kurti', description: 'Refined everyday & festive kurtis' },
+      { label: 'Gown', to: '/dresses/gown', description: 'Statement evening & reception gowns' },
+      { label: 'Co-ord Set', to: '/dresses/co-ord-set', description: 'Modern tailored two-piece ensembles' },
+      { label: 'Saree', to: '/dresses/saree', description: 'Graceful drapes for celebrations' },
+      { label: 'Lehenga', to: '/dresses/lehenga', description: 'Celebration-ready festive lehengas' },
     ],
   },
   {
@@ -35,10 +36,10 @@ export const PRIMARY_NAV_ITEMS: NavItem[] = [
     to: '/jewellery',
     children: [
       { label: 'All Jewellery', to: '/jewellery', description: 'Timeless heirloom-inspired pieces' },
-      { label: 'Necklaces', to: '/jewellery/necklaces', description: 'Kundan, chokers & statement sets' },
+      { label: 'Necklaces', to: '/jewellery/necklaces', description: 'Kundan & statement necklace sets' },
       { label: 'Earrings', to: '/jewellery/earrings', description: 'Temple jhumkas & pearl chandbalis' },
       { label: 'Bangles', to: '/jewellery/bangles', description: 'Handcrafted festive kadas & sets' },
-      { label: 'Bridal & Festive Sets', to: '/jewellery/sets', description: 'Curated necklace & earring pairings' },
+      { label: 'Sets', to: '/jewellery/sets', description: 'Curated bridal & festive pairings' },
     ],
   },
   {
@@ -61,6 +62,7 @@ export const FOOTER_QUICK_LINKS = [
   { label: 'Jewellery', to: '/jewellery' },
   { label: 'Collections', to: '/collections' },
   { label: 'New Arrivals', to: '/new-arrivals' },
+  { label: 'About Us', to: '/about' },
 ];
 
 export const FOOTER_SUPPORT_LINKS = [
@@ -73,8 +75,8 @@ export const FOOTER_SUPPORT_LINKS = [
 
 export const SEARCH_QUICK_SUGGESTIONS = [
   { label: 'Anarkali Sets', to: '/dresses/anarkali', category: 'Dresses' },
-  { label: 'Designer Sarees', to: '/dresses/sarees', category: 'Dresses' },
-  { label: 'Festive Kurtis', to: '/dresses/kurtis', category: 'Dresses' },
+  { label: 'Designer Sarees', to: '/dresses/saree', category: 'Dresses' },
+  { label: 'Festive Kurtis', to: '/dresses/kurti', category: 'Dresses' },
   { label: 'Kundan Necklaces', to: '/jewellery/necklaces', category: 'Jewellery' },
   { label: 'Temple Jhumkas', to: '/jewellery/earrings', category: 'Jewellery' },
   { label: 'Bridal Bangles', to: '/jewellery/bangles', category: 'Jewellery' },

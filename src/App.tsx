@@ -1,363 +1,107 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from './context/ToastContext';
 import { StoreProvider } from './context/StoreContext';
+import { AdminAuthProvider } from './context/AdminAuthContext';
 import { ToastContainer } from './components/ui/ToastContainer';
 import { StorefrontLayout } from './components/layout/StorefrontLayout';
 import { AdminLayout } from './components/layout/AdminLayout';
 import { HomePage } from './pages/HomePage';
-import { StorefrontPageScaffold } from './pages/StorefrontPageScaffold';
+import { ListingPage } from './pages/ListingPage';
+import { ProductDetailPage } from './pages/ProductDetailPage';
+import { CartPage } from './pages/CartPage';
+import { WishlistPage } from './pages/WishlistPage';
+import { TrackOrderPage } from './pages/TrackOrderPage';
+import { ContactPage } from './pages/ContactPage';
+import { AboutPage } from './pages/AboutPage';
+import { PolicyPage } from './pages/PolicyPage';
+import { CheckoutPage } from './pages/CheckoutPage';
+import { OrderConfirmationPage } from './pages/OrderConfirmationPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { AdminSectionScaffold } from './pages/AdminSectionScaffold';
+import { AdminLoginPage } from './pages/admin/AdminLoginPage';
+import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+import { AdminOrdersPage } from './pages/admin/AdminOrdersPage';
+import { AdminProductsPage } from './pages/admin/AdminProductsPage';
+import { AdminProductFormPage } from './pages/admin/AdminProductFormPage';
+import { AdminCategoriesPage } from './pages/admin/AdminCategoriesPage';
+import { AdminInventoryPage } from './pages/admin/AdminInventoryPage';
+import { AdminCustomersPage } from './pages/admin/AdminCustomersPage';
+import { AdminPaymentsPage } from './pages/admin/AdminPaymentsPage';
+import { AdminShippingPage } from './pages/admin/AdminShippingPage';
+import { AdminDiscountsPage } from './pages/admin/AdminDiscountsPage';
+import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
+import { AdminReportsPage } from './pages/admin/AdminReportsPage';
 
 export default function App() {
   return (
     <ToastProvider>
-      <StoreProvider>
-        <BrowserRouter>
-          <Routes>
-            {/* Storefront Routes */}
-            <Route element={<StorefrontLayout />}>
-              <Route path="/" element={<HomePage />} />
+      <AdminAuthProvider>
+        <StoreProvider>
+          <BrowserRouter>
+            <Routes>
+              {/* Storefront Routes */}
+              <Route element={<StorefrontLayout />}>
+                <Route path="/" element={<HomePage />} />
 
-              <Route
-                path="/dresses"
-                element={
-                  <StorefrontPageScaffold
-                    title="Women's Dresses"
-                    breadcrumbLabel="Dresses"
-                    description="Explore handcrafted Anarkalis, designer sarees, festive kurtis, and tailored co-ord sets curated for every celebration."
-                    showTrustStrip
-                  />
-                }
-              />
-              <Route
-                path="/dresses/:subcategory"
-                element={
-                  <StorefrontPageScaffold
-                    title="Women's Dresses"
-                    breadcrumbLabel="Dresses"
-                    description="Curated silhouettes crafted with intricate embroidery and breathable elegance."
-                    showTrustStrip
-                  />
-                }
-              />
+                {/* Listings */}
+                <Route path="/dresses" element={<ListingPage mode="dresses" />} />
+                <Route path="/dresses/:subcategory" element={<ListingPage mode="dresses" />} />
+                <Route path="/jewellery" element={<ListingPage mode="jewellery" />} />
+                <Route path="/jewellery/:subcategory" element={<ListingPage mode="jewellery" />} />
+                <Route path="/collections" element={<ListingPage mode="collections" />} />
+                <Route path="/new-arrivals" element={<ListingPage mode="new-arrivals" />} />
+                <Route path="/best-sellers" element={<ListingPage mode="best-sellers" />} />
 
-              <Route
-                path="/jewellery"
-                element={
-                  <StorefrontPageScaffold
-                    title="Jewellery"
-                    breadcrumbLabel="Jewellery"
-                    description="Discover Kundan necklace sets, temple jhumkas, heirloom bangles, and bridal pairings."
-                    showTrustStrip
-                  />
-                }
-              />
-              <Route
-                path="/jewellery/:subcategory"
-                element={
-                  <StorefrontPageScaffold
-                    title="Jewellery"
-                    breadcrumbLabel="Jewellery"
-                    description="Timeless imitation and festive jewellery designed to elevate every look."
-                    showTrustStrip
-                  />
-                }
-              />
+                {/* Product Detail */}
+                <Route path="/product/:slug" element={<ProductDetailPage />} />
 
-              <Route
-                path="/collections"
-                element={
-                  <StorefrontPageScaffold
-                    title="Collections"
-                    breadcrumbLabel="Collections"
-                    description="Browse seasonal edits pairing statement dresses with matching jewellery."
-                    showTrustStrip
-                  />
-                }
-              />
-              <Route
-                path="/new-arrivals"
-                element={
-                  <StorefrontPageScaffold
-                    title="New Arrivals"
-                    breadcrumbLabel="New Arrivals"
-                    description="The latest additions to AHRA Fashion & Jewels."
-                    showTrustStrip
-                  />
-                }
-              />
-              <Route
-                path="/best-sellers"
-                element={
-                  <StorefrontPageScaffold
-                    title="Best Sellers"
-                    breadcrumbLabel="Best Sellers"
-                    description="Most-loved dresses and statement jewels chosen by our customers across India."
-                    showTrustStrip
-                  />
-                }
-              />
+                {/* Cart, Wishlist & Track Order */}
+                <Route path="/cart" element={<CartPage />} />
+                <Route path="/wishlist" element={<WishlistPage />} />
+                <Route path="/track-order" element={<TrackOrderPage />} />
 
-              <Route
-                path="/product/:slug"
-                element={
-                  <StorefrontPageScaffold
-                    title="Product Details"
-                    breadcrumbLabel="Product"
-                    description="Detailed craftsmanship, sizing guide, and UPI checkout options."
-                    mode="product"
-                    showTrustStrip
-                  />
-                }
-              />
+                {/* Checkout & Order Confirmation (WhatsApp UPI Flow) */}
+                <Route path="/checkout" element={<CheckoutPage />} />
+                <Route path="/order-confirmation/:orderId" element={<OrderConfirmationPage />} />
 
-              <Route
-                path="/cart"
-                element={
-                  <StorefrontPageScaffold
-                    title="Your Cart"
-                    breadcrumbLabel="Cart"
-                    description="Review your selected pieces before proceeding to secure UPI checkout."
-                    mode="cart"
-                  />
-                }
-              />
-              <Route
-                path="/checkout"
-                element={
-                  <StorefrontPageScaffold
-                    title="Checkout"
-                    breadcrumbLabel="Checkout"
-                    description="Enter your delivery address and complete your order securely via UPI (No COD)."
-                    mode="checkout"
-                  />
-                }
-              />
-              <Route
-                path="/order-confirmation/:orderId"
-                element={
-                  <StorefrontPageScaffold
-                    title="Thank You for Your Order"
-                    breadcrumbLabel="Order Confirmation"
-                    description="Your order has been received and is being processed by Ahra Fashion."
-                    mode="track-order"
-                  />
-                }
-              />
-              <Route
-                path="/track-order"
-                element={
-                  <StorefrontPageScaffold
-                    title="Track Order"
-                    breadcrumbLabel="Track Order"
-                    description="Enter your AHRA Order ID and mobile number to check live dispatch status."
-                    mode="track-order"
-                    showTrustStrip
-                  />
-                }
-              />
-              <Route
-                path="/wishlist"
-                element={
-                  <StorefrontPageScaffold
-                    title="Your Wishlist"
-                    breadcrumbLabel="Wishlist"
-                    description="Your saved dresses and jewellery pieces, stored locally on this device."
-                    mode="wishlist"
-                  />
-                }
-              />
+                {/* Informational & Policy Pages */}
+                <Route path="/contact" element={<ContactPage />} />
+                <Route path="/about" element={<AboutPage />} />
+                <Route path="/policies" element={<PolicyPage activeSlug="return-refund" />} />
+                <Route path="/policies/returns" element={<PolicyPage activeSlug="return-refund" />} />
+                <Route path="/policies/shipping" element={<PolicyPage activeSlug="shipping-delivery" />} />
+                <Route path="/policies/payment" element={<PolicyPage activeSlug="payment" />} />
+                <Route path="/policies/privacy" element={<PolicyPage activeSlug="privacy" />} />
+                <Route path="/policies/terms" element={<PolicyPage activeSlug="terms" />} />
+                <Route path="/faq" element={<PolicyPage activeSlug="faq" />} />
 
-              <Route
-                path="/contact"
-                element={
-                  <StorefrontPageScaffold
-                    title="Contact Us"
-                    breadcrumbLabel="Contact Us"
-                    description="Reach us via Instagram @ahra_fashion or email ahrafancy@gmail.com for order and styling assistance."
-                    mode="contact"
-                    showTrustStrip
-                  />
-                }
-              />
-              <Route
-                path="/policies/shipping"
-                element={
-                  <StorefrontPageScaffold
-                    title="Shipping & Delivery Policy"
-                    breadcrumbLabel="Shipping & Delivery"
-                    description="All over India delivery available. Free delivery within Tamil Nadu; extra shipping charges apply for other states."
-                    mode="policy"
-                    showTrustStrip
-                  />
-                }
-              />
-              <Route
-                path="/policies/payment"
-                element={
-                  <StorefrontPageScaffold
-                    title="Payment Information"
-                    breadcrumbLabel="Payment Information"
-                    description="We accept UPI payments only (GPay, PhonePe, Paytm, BHIM). Cash on Delivery (COD) is not available."
-                    mode="policy"
-                    showTrustStrip
-                  />
-                }
-              />
-              <Route
-                path="/policies/returns"
-                element={
-                  <StorefrontPageScaffold
-                    title="Delivery & Return Policy"
-                    breadcrumbLabel="Return & Refund Policy"
-                    description="Strict No Return and No Refund policy once an order is placed."
-                    mode="policy"
-                    showTrustStrip
-                  />
-                }
-              />
-              <Route
-                path="/faq"
-                element={
-                  <StorefrontPageScaffold
-                    title="Frequently Asked Questions"
-                    breadcrumbLabel="FAQ"
-                    description="Answers regarding sizing, Tamil Nadu free shipping, UPI payments, and order dispatch timelines."
-                    mode="policy"
-                    showTrustStrip
-                  />
-                }
-              />
+                {/* 404 Catch-all */}
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
 
-              {/* 404 Catch-all */}
-              <Route path="*" element={<NotFoundPage />} />
-            </Route>
+              {/* Admin Login (Public, standalone outside AdminLayout) */}
+              <Route path="/admin/login" element={<AdminLoginPage />} />
 
-            {/* Admin Dashboard Routes */}
-            <Route path="/admin" element={<AdminLayout />}>
-              <Route
-                index
-                element={
-                  <AdminSectionScaffold
-                    title="Dashboard Overview"
-                    subtitle="Admin analytics, recent orders, low stock alerts, and custom admins-table authentication will connect here."
-                  />
-                }
-              />
-              <Route
-                path="login"
-                element={
-                  <AdminSectionScaffold
-                    title="Admin Login"
-                    subtitle="Custom admins-table authentication portal (no Supabase Auth)."
-                  />
-                }
-              />
-              <Route
-                path="orders"
-                element={
-                  <AdminSectionScaffold
-                    title="Orders Management"
-                    subtitle="Search orders, verify UPI payments, and update Processing, Shipped, or Delivered statuses."
-                  />
-                }
-              />
-              <Route
-                path="products"
-                element={
-                  <AdminSectionScaffold
-                    title="All Products"
-                    subtitle="Manage dresses and jewellery inventory, pricing, discounts, and Supabase Storage media."
-                  />
-                }
-              />
-              <Route
-                path="products/new"
-                element={
-                  <AdminSectionScaffold
-                    title="Add / Edit Product"
-                    subtitle="Create products with SKU, sizes, pricing, discount calculation, and image uploads."
-                  />
-                }
-              />
-              <Route
-                path="categories"
-                element={
-                  <AdminSectionScaffold
-                    title="Categories"
-                    subtitle="Organize Dresses and Jewellery categories and subcategories."
-                  />
-                }
-              />
-              <Route
-                path="inventory"
-                element={
-                  <AdminSectionScaffold
-                    title="Inventory & Low Stock Alerts"
-                    subtitle="Monitor stock quantities and replenish low-stock pieces."
-                  />
-                }
-              />
-              <Route
-                path="customers"
-                element={
-                  <AdminSectionScaffold
-                    title="Customers"
-                    subtitle="View customer directory and order histories."
-                  />
-                }
-              />
-              <Route
-                path="payments"
-                element={
-                  <AdminSectionScaffold
-                    title="Payments (UPI)"
-                    subtitle="Track UPI transactions and configure UPI payment details."
-                  />
-                }
-              />
-              <Route
-                path="shipping"
-                element={
-                  <AdminSectionScaffold
-                    title="Delivery & Shipping"
-                    subtitle="Configure Tamil Nadu free delivery and other-state shipping charges."
-                  />
-                }
-              />
-              <Route
-                path="discounts"
-                element={
-                  <AdminSectionScaffold
-                    title="Discounts & Offers"
-                    subtitle="Manage promo codes and seasonal festival offers."
-                  />
-                }
-              />
-              <Route
-                path="settings"
-                element={
-                  <AdminSectionScaffold
-                    title="Policies & Settings"
-                    subtitle="Maintain return, shipping, payment, and privacy policies."
-                  />
-                }
-              />
-              <Route
-                path="reports"
-                element={
-                  <AdminSectionScaffold
-                    title="Reports"
-                    subtitle="Sales overview and category performance reports."
-                  />
-                }
-              />
-            </Route>
-          </Routes>
-        </BrowserRouter>
-        <ToastContainer />
-      </StoreProvider>
+              {/* Protected Admin Dashboard Routes */}
+              <Route path="/admin" element={<AdminLayout />}>
+                <Route index element={<AdminDashboardPage />} />
+                <Route path="orders" element={<AdminOrdersPage />} />
+                <Route path="products" element={<AdminProductsPage />} />
+                <Route path="products/new" element={<AdminProductFormPage />} />
+                <Route path="products/:id/edit" element={<AdminProductFormPage />} />
+                <Route path="categories" element={<AdminCategoriesPage />} />
+                <Route path="inventory" element={<AdminInventoryPage />} />
+                <Route path="customers" element={<AdminCustomersPage />} />
+                <Route path="payments" element={<AdminPaymentsPage />} />
+                <Route path="shipping" element={<AdminShippingPage />} />
+                <Route path="discounts" element={<AdminDiscountsPage />} />
+                <Route path="settings" element={<AdminSettingsPage />} />
+                <Route path="reports" element={<AdminReportsPage />} />
+              </Route>
+            </Routes>
+          </BrowserRouter>
+          <ToastContainer />
+        </StoreProvider>
+      </AdminAuthProvider>
     </ToastProvider>
   );
 }

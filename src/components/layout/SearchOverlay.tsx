@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, X, ArrowRight, Loader2 } from 'lucide-react';
-import { supabase, isSupabaseConfigured } from '../../lib/supabase';
+import { fetchProducts } from '../../lib/storefrontApi';
 import { SEARCH_QUICK_SUGGESTIONS } from '../../utils/navigation';
-import { formatINR, getEffectivePrice } from '../../utils/cart';
+import { formatINR } from '../../utils/cart';
+import {
+  filterAndSortProducts,
+  getDisplayPrice,
+  type StorefrontProduct,
+} from '../../utils/catalogFilter';
 import { StorageImage } from '../ui/StorageImage';
 import { SkeletonBox } from '../ui/Skeleton';
 
@@ -12,19 +17,9 @@ interface SearchOverlayProps {
   onClose: () => void;
 }
 
-interface LiveProductHit {
-  id: string;
-  slug: string;
-  name: string;
-  category: string;
-  price: number;
-  sale_price: number | null;
-  image_paths: string[] | null;
-}
-
 export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<LiveProductHit[]>([]);
+  const [catalog, setCatalog] = useState<StorefrontProduct[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
@@ -36,10 +31,18 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
       inputRef.current?.focus();
     }, 60);
 
+    if (catalog.length === 0) {
+      setIsSearching(true);
+      fetchProducts()
+        .then((items) => {
+          setCatalog(items);
+          setIsSearching(false);
+        })
+        .catch(() => setIsSearching(false));
+    }
+
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
+      if (event.key === 'Escape') onClose();
     };
 
     document.addEventListener('keydown', handleKeyDown);
@@ -50,63 +53,14 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = '';
     };
-  }, [isOpen, onClose]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const trimmed = query.trim();
-
-    const client = supabase;
-    if (!trimmed || !isSupabaseConfigured || !client) {
-      setResults([]);
-      setIsSearching(false);
-      return;
-    }
-
-    let cancelled = false;
-    setIsSearching(true);
-
-    const debounce = setTimeout(async () => {
-      try {
-        const { data, error } = await client
-          .from('products')
-          .select('id, slug, name, category, price, sale_price, image_paths')
-          .eq('status', 'active')
-          .or(`name.ilike.%${trimmed}%,subcategory.ilike.%${trimmed}%,sku.ilike.%${trimmed}%`)
-          .limit(6);
-
-        if (!cancelled) {
-          if (!error && Array.isArray(data)) {
-            setResults(data as LiveProductHit[]);
-          } else {
-            setResults([]);
-          }
-          setIsSearching(false);
-        }
-      } catch {
-        if (!cancelled) {
-          setResults([]);
-          setIsSearching(false);
-        }
-      }
-    }, 250);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(debounce);
-    };
-  }, [query, isOpen]);
+  }, [isOpen, onClose, catalog.length]);
 
   if (!isOpen) return null;
 
   const trimmedQuery = query.trim();
-  const filteredSuggestions = trimmedQuery
-    ? SEARCH_QUICK_SUGGESTIONS.filter(
-        (item) =>
-          item.label.toLowerCase().includes(trimmedQuery.toLowerCase()) ||
-          item.category.toLowerCase().includes(trimmedQuery.toLowerCase()),
-      )
-    : SEARCH_QUICK_SUGGESTIONS;
+  const results = trimmedQuery
+    ? filterAndSortProducts(catalog, { searchQuery: trimmedQuery }).slice(0, 6)
+    : [];
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -127,14 +81,12 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
       aria-label="Search AHRA Fashion and Jewels"
       className="fixed inset-0 z-50 flex flex-col"
     >
-      {/* Backdrop */}
       <div
         onClick={onClose}
         className="fixed inset-0 bg-espresso/45 backdrop-blur-[2px]"
         aria-hidden="true"
       />
 
-      {/* Search Sheet */}
       <div className="relative z-10 bg-card border-b border-border shadow-[var(--shadow-dropdown)]">
         <div className="max-w-[960px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <form onSubmit={handleSubmit} className="relative flex items-center gap-3">
@@ -184,17 +136,19 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
             </button>
           </form>
 
-          {/* Live Results & Curated Suggestions */}
           <div className="mt-6 pt-5 border-t border-border/80">
             {isSearching ? (
               <div className="space-y-3" aria-label="Searching catalog">
                 <div className="flex items-center gap-2 text-xs text-muted">
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-gold" />
-                  <span>Searching collection…</span>
+                  <span>Loading collection…</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                   {[0, 1, 2].map((i) => (
-                    <div key={i} className="flex items-center gap-3 p-2 border border-border/60 rounded-[6px]">
+                    <div
+                      key={i}
+                      className="flex items-center gap-3 p-2 border border-border/60 rounded-[6px]"
+                    >
                       <SkeletonBox className="w-12 h-14 shrink-0" />
                       <div className="flex-1 space-y-1.5">
                         <SkeletonBox className="h-3.5 w-3/4" />
@@ -204,15 +158,17 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
                   ))}
                 </div>
               </div>
-            ) : results.length > 0 ? (
+            ) : trimmedQuery && results.length > 0 ? (
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">
-                    Matching Pieces
+                    Matching Pieces ({results.length})
                   </p>
                   <button
                     type="button"
-                    onClick={() => handleNavigate(`/collections?q=${encodeURIComponent(trimmedQuery)}`)}
+                    onClick={() =>
+                      handleNavigate(`/collections?q=${encodeURIComponent(trimmedQuery)}`)
+                    }
                     className="inline-flex items-center gap-1 text-xs font-bold text-gold-dark hover:text-primary transition-colors"
                   >
                     <span>View all results</span>
@@ -229,65 +185,62 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
                     >
                       <div className="w-12 h-14 rounded-[4px] overflow-hidden shrink-0">
                         <StorageImage
-                          storagePath={item.image_paths?.[0]}
+                          storagePath={item.images[0]?.storagePath}
                           alt={item.name}
-                          className="w-full h-full object-cover"
+                          fallbackLabel={item.subcategoryName}
+                          loading="lazy"
                         />
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-bold text-espresso truncate">{item.name}</p>
-                        <p className="text-xs text-muted capitalize mt-0.5">{item.category}</p>
+                        <p className="text-xs text-muted mt-0.5">{item.subcategoryName}</p>
                         <p className="text-xs font-bold text-primary mt-1 tabular-nums">
-                          {formatINR(getEffectivePrice(item.price, item.sale_price))}
+                          {formatINR(getDisplayPrice(item))}
                         </p>
                       </div>
                     </button>
                   ))}
                 </div>
               </div>
+            ) : trimmedQuery ? (
+              <div className="py-3 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-muted">
+                  No direct matches for <span className="font-bold text-espresso">“{trimmedQuery}”</span>.
+                </p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleNavigate(`/collections?q=${encodeURIComponent(trimmedQuery)}`)
+                  }
+                  className="inline-flex items-center gap-1 text-xs font-bold text-gold-dark hover:text-primary"
+                >
+                  <span>Search full catalogue</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
             ) : (
               <div>
-                <div className="flex items-center justify-between mb-3">
-                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">
-                    {trimmedQuery ? `Explore "${trimmedQuery}"` : 'Popular Categories'}
-                  </p>
-                  {trimmedQuery && (
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted mb-3">
+                  Popular Categories
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {SEARCH_QUICK_SUGGESTIONS.map((suggestion) => (
                     <button
+                      key={suggestion.to}
                       type="button"
-                      onClick={() => handleNavigate(`/collections?q=${encodeURIComponent(trimmedQuery)}`)}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-gold-dark hover:text-primary transition-colors"
+                      onClick={() => handleNavigate(suggestion.to)}
+                      className="group flex items-center justify-between px-3.5 py-2.5 text-left bg-cream/60 hover:bg-beige border border-border rounded-[4px] transition-colors"
                     >
-                      <span>Search full catalogue</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-espresso group-hover:text-primary truncate">
+                          {suggestion.label}
+                        </p>
+                        <p className="text-[11px] text-muted">{suggestion.category}</p>
+                      </div>
+                      <ArrowRight className="w-3.5 h-3.5 text-gold shrink-0 transition-transform group-hover:translate-x-0.5" />
                     </button>
-                  )}
+                  ))}
                 </div>
-
-                {filteredSuggestions.length > 0 ? (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                    {filteredSuggestions.map((suggestion) => (
-                      <button
-                        key={suggestion.to}
-                        type="button"
-                        onClick={() => handleNavigate(suggestion.to)}
-                        className="group flex items-center justify-between px-3.5 py-2.5 text-left bg-cream/60 hover:bg-beige border border-border rounded-[4px] transition-colors"
-                      >
-                        <div className="min-w-0">
-                          <p className="text-sm font-bold text-espresso group-hover:text-primary truncate">
-                            {suggestion.label}
-                          </p>
-                          <p className="text-[11px] text-muted">{suggestion.category}</p>
-                        </div>
-                        <ArrowRight className="w-3.5 h-3.5 text-gold shrink-0 transition-transform group-hover:translate-x-0.5" />
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted py-2">
-                    Press Enter to search across Dresses and Jewellery for{' '}
-                    <span className="font-bold text-espresso">“{trimmedQuery}”</span>.
-                  </p>
-                )}
               </div>
             )}
           </div>

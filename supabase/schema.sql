@@ -2161,7 +2161,7 @@ ON CONFLICT (name) DO NOTHING;
 -- 8.3 Seed Store Settings
 INSERT INTO public.settings (key, value)
 VALUES
-  ('whatsapp_number', '"91XXXXXXXXXX"'::jsonb),
+  ('whatsapp_number', '"919585262522"'::jsonb),
   ('email', '"ahrafancy@gmail.com"'::jsonb),
   ('instagram', '"ahra_fashion"'::jsonb),
   ('upi_id', '""'::jsonb),
