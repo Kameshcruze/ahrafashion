@@ -1,39 +1,11 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { resolveSupabaseConfig } from './supabaseConfig';
 
 const env = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
-
-function stripWrappingQuotes(value: string | undefined): string {
-  const trimmed = (value ?? '').trim();
-  if (
-    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-    (trimmed.startsWith("'") && trimmed.endsWith("'"))
-  ) {
-    return trimmed.slice(1, -1).trim();
-  }
-  return trimmed;
-}
-
-function normalizeSupabaseUrl(raw: string): string {
-  if (!raw || raw.includes('your-project-ref')) return '';
-  let candidate = raw;
-  if (!/^https?:\/\//i.test(candidate) && /^[a-z0-9.-]+\.supabase\.co(\/.*)?$/i.test(candidate)) {
-    candidate = `https://${candidate}`;
-  }
-  try {
-    const parsed = new URL(candidate);
-    if ((parsed.protocol === 'https:' || parsed.protocol === 'http:') && parsed.hostname.includes('.')) {
-      return parsed.origin;
-    }
-    return '';
-  } catch {
-    return '';
-  }
-}
-
-const supabaseUrl = normalizeSupabaseUrl(stripWrappingQuotes(env.VITE_SUPABASE_URL));
-const rawAnonKey = stripWrappingQuotes(env.VITE_SUPABASE_ANON_KEY);
-const supabaseAnonKey =
-  rawAnonKey && !rawAnonKey.includes('your-supabase-anon-key') ? rawAnonKey : '';
+const { url: supabaseUrl, anonKey: supabaseAnonKey } = resolveSupabaseConfig(
+  env.VITE_SUPABASE_URL,
+  env.VITE_SUPABASE_ANON_KEY,
+);
 
 function buildSupabaseClient(): SupabaseClient | null {
   if (!supabaseUrl || !supabaseAnonKey) return null;

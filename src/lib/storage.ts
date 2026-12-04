@@ -1,3 +1,5 @@
+import { resolveSupabaseConfig } from './supabaseConfig';
+
 const DEFAULT_STORAGE_BUCKET = 'ahra-media';
 
 /**
@@ -47,9 +49,12 @@ export function buildStoragePublicUrl(
  * Builds the public Supabase Storage URL from a storage_path.
  */
 export function getImageUrl(storage_path: string | null | undefined): string {
-  const env = typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env : undefined;
-  const supabaseUrl = env?.VITE_SUPABASE_URL as string | undefined;
-  const bucket = (env?.VITE_SUPABASE_STORAGE_BUCKET as string | undefined) || DEFAULT_STORAGE_BUCKET;
+  const env = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
+  const { url: supabaseUrl } = resolveSupabaseConfig(
+    env.VITE_SUPABASE_URL,
+    env.VITE_SUPABASE_ANON_KEY,
+  );
+  const bucket = env.VITE_SUPABASE_STORAGE_BUCKET?.trim() || DEFAULT_STORAGE_BUCKET;
 
   return buildStoragePublicUrl(storage_path, supabaseUrl, bucket);
 }
