@@ -404,6 +404,7 @@ CREATE POLICY "anon_insert_messages" ON public.messages
 -- ============================================================================
 
 -- 5.1 assert_admin(p_token uuid) -> returns admin_id or raises exception
+DROP FUNCTION IF EXISTS public.assert_admin(uuid);
 CREATE OR REPLACE FUNCTION public.assert_admin(p_token uuid)
 RETURNS uuid
 LANGUAGE plpgsql
@@ -435,6 +436,8 @@ END;
 $$;
 
 -- 5.2 admin_login(p_username, p_password) -> { token, expires_at, username }
+-- Drop first in case an earlier schema defined admin_login(text, text) with different parameter names (e.g. p_login_id)
+DROP FUNCTION IF EXISTS public.admin_login(text, text);
 CREATE OR REPLACE FUNCTION public.admin_login(
   p_username text,
   p_password text
@@ -461,7 +464,7 @@ BEGIN
   SELECT count(*)
   INTO v_failed_count
   FROM public.login_attempts
-  WHERE lower(username) = v_username
+  WHERE lower(trim(username)) = v_username
     AND success = false
     AND attempted_at > (now() - interval '15 minutes');
 
@@ -473,7 +476,7 @@ BEGIN
   SELECT id, username, password_hash
   INTO v_admin
   FROM public.admins
-  WHERE lower(username) = v_username;
+  WHERE lower(trim(username)) = v_username;
 
   IF v_admin.id IS NULL OR v_admin.password_hash <> crypt(p_password, v_admin.password_hash) THEN
     INSERT INTO public.login_attempts (username, success)
@@ -498,6 +501,7 @@ END;
 $$;
 
 -- 5.3 admin_logout(p_token)
+DROP FUNCTION IF EXISTS public.admin_logout(uuid);
 CREATE OR REPLACE FUNCTION public.admin_logout(p_token uuid)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -513,6 +517,7 @@ END;
 $$;
 
 -- 5.4 admin_change_password(p_token, p_old_password, p_new_password)
+DROP FUNCTION IF EXISTS public.admin_change_password(uuid, text, text);
 CREATE OR REPLACE FUNCTION public.admin_change_password(
   p_token uuid,
   p_old_password text,
@@ -2207,11 +2212,18 @@ VALUES
   )
 ON CONFLICT (slug) DO NOTHING;
 
+-- Refresh Supabase PostgREST schema cache so all tables and RPCs work immediately
+NOTIFY pgrst, 'reload schema';
+
 -- ============================================================================
 -- HOW TO CHANGE AN ADMIN PASSWORD LATER (Run in Supabase SQL Editor)
 -- ============================================================================
+-- SET search_path TO public, extensions;
 -- UPDATE public.admins
--- SET password_hash = extensions.crypt('YOUR_STRONG_NEW_PASSWORD', extensions.gen_salt('bf', 10))
--- WHERE username = 'admin';
+-- SET password_hash = crypt('YOUR_STRONG_NEW_PASSWORD', gen_salt('bf', 10))
+-- WHERE lower(username) = 'admin';
 -- DELETE FROM public.admin_sessions
--- WHERE admin_id = (SELECT id FROM public.admins WHERE username = 'admin');
+-- WHERE admin_id = (SELECT id FROM public.admins WHERE lower(username) = 'admin');
+-- DELETE FROM public.login_attempts
+-- WHERE lower(username) = 'admin';
+

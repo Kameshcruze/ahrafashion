@@ -29,7 +29,7 @@ import {
   SEED_SHIPPING_ZONES,
 } from '../data/seedCatalog';
 import { calculateAutoSalePrice, slugifyText } from '../utils/adminHelpers';
-import { toFriendlyErrorMessage } from '../utils/friendlyErrors';
+import { classifyAdminLoginError, toFriendlyErrorMessage } from '../utils/friendlyErrors';
 
 export const ADMIN_SESSION_STORAGE_KEY = 'ahra_admin_session_v1';
 export const ADMIN_SESSION_EXPIRED_EVENT = 'ahra:admin-session-expired';
@@ -714,16 +714,29 @@ export async function adminLogin(username: string, password: string): Promise<Ad
   }
 
   if (isSupabaseConfigured && supabase) {
-    const { data, error } = await supabase.rpc('admin_login', {
-      p_username: cleanUser,
-      p_password: password,
-    });
+    let rpcResult: Awaited<ReturnType<typeof supabase.rpc>>;
+    try {
+      rpcResult = await supabase.rpc('admin_login', {
+        p_username: cleanUser,
+        p_password: password,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      throw new Error(classifyAdminLoginError({ message: msg }));
+    }
+
+    const { data, error, status } = rpcResult;
     if (error) {
-      const msg = error.message || '';
-      if (msg.toLowerCase().includes('too many failed login attempts')) {
-        throw new Error('Too many failed login attempts. Please try again in 15 minutes.');
-      }
-      throw new Error('Invalid username or password');
+      throw new Error(
+        classifyAdminLoginError({
+          code: error.code,
+          message: error.message,
+          status,
+        }),
+      );
+    }
+    if (!data || typeof data !== 'object' || !('token' in data)) {
+      throw new Error('Unable to sign in right now. Please try again shortly.');
     }
     return data as AdminLoginResult;
   }

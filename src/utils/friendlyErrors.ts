@@ -66,3 +66,38 @@ export function toFriendlyErrorMessage(
 
   return cleaned;
 }
+
+/**
+ * Maps admin sign-in errors to clear, user-friendly messages without falsely
+ * telling the user their password is wrong when the backend function is
+ * unreachable or misconfigured.
+ */
+export function classifyAdminLoginError(error: {
+  code?: string | null;
+  message?: string | null;
+  status?: number | null;
+}): string {
+  const msg = (error.message ?? '').trim();
+  const lower = msg.toLowerCase();
+  const code = (error.code ?? '').trim().toUpperCase();
+
+  if (lower.includes('too many failed login attempts')) {
+    return 'Too many failed login attempts. Please try again in 15 minutes.';
+  }
+
+  if (
+    lower.includes('invalid username or password') ||
+    lower.includes('username and password are required') ||
+    code === '42501' ||
+    code === '22023'
+  ) {
+    return 'Invalid username or password';
+  }
+
+  if (NETWORK_ERROR_PATTERNS.some((re) => re.test(msg))) {
+    return 'Please check your internet connection and try again.';
+  }
+
+  return 'Unable to sign in right now. Please try again shortly.';
+}
+

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toFriendlyErrorMessage } from './friendlyErrors';
+import { classifyAdminLoginError, toFriendlyErrorMessage } from './friendlyErrors';
 
 test('toFriendlyErrorMessage masks technical, database, and network errors', () => {
   assert.equal(
@@ -35,3 +35,35 @@ test('toFriendlyErrorMessage preserves clear business validation messages', () =
     'Invalid username or password',
   );
 });
+
+test('classifyAdminLoginError distinguishes invalid credentials, lockouts, network issues, and 404 schema errors', () => {
+  assert.equal(
+    classifyAdminLoginError({
+      code: '42501',
+      message: 'Too many failed login attempts. Please try again in 15 minutes.',
+    }),
+    'Too many failed login attempts. Please try again in 15 minutes.',
+  );
+  assert.equal(
+    classifyAdminLoginError({
+      code: '42501',
+      message: 'Invalid username or password',
+    }),
+    'Invalid username or password',
+  );
+  assert.equal(
+    classifyAdminLoginError({
+      code: 'PGRST202',
+      message: 'Could not find the function public.admin_login(p_password, p_username) in the schema cache',
+      status: 404,
+    }),
+    'Unable to sign in right now. Please try again shortly.',
+  );
+  assert.equal(
+    classifyAdminLoginError({
+      message: 'TypeError: Failed to fetch',
+    }),
+    'Please check your internet connection and try again.',
+  );
+});
+
