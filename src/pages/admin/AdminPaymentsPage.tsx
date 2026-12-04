@@ -301,7 +301,7 @@ export function AdminPaymentsPage() {
             value={qrImages}
             onChange={setQrImages}
             label="Merchant UPI QR Code"
-            helperText="Upload your UPI QR screenshot (auto-converted to WebP)."
+            helperText="Upload your UPI QR code image."
           />
 
           <button

@@ -16,7 +16,6 @@ import { adminDeleteMedia, uploadWebpMediaPipeline } from '../../lib/adminApi';
 import { getImageUrl } from '../../lib/storage';
 import {
   computeResizedDimensions,
-  formatFileSize,
   MAX_MAIN_IMAGE_DIMENSION,
   MAX_THUMB_DIMENSION,
   reorderArray,
@@ -89,7 +88,7 @@ async function decodeImageSource(file: File): Promise<{
       URL.revokeObjectURL(objectUrl);
       reject(
         new Error(
-          `Could not decode "${file.name}". If uploading HEIC on a browser without native HEIC support, please convert to JPG/PNG/WebP first.`,
+          `Could not open "${file.name}". Please try uploading a JPG or PNG photo.`,
         ),
       );
     };
@@ -108,7 +107,7 @@ async function renderCanvasToWebpBlob(
   canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) {
-    throw new Error('Browser canvas context is unavailable.');
+    throw new Error('Unable to process this photo. Please try again.');
   }
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
@@ -118,7 +117,7 @@ async function renderCanvasToWebpBlob(
     canvas.toBlob(
       (blob) => {
         if (!blob) {
-          reject(new Error('Failed to encode WebP image from canvas.'));
+          reject(new Error('Unable to process this photo. Please try a different image.'));
           return;
         }
         resolve(blob);
@@ -169,8 +168,8 @@ export function ImageUploader({
   value,
   onChange,
   multiple = true,
-  label = 'Upload Images',
-  helperText = 'Drag & drop JPG, PNG, WebP, or HEIC (max 10 MB each). Auto-converted to WebP (max 1600px + 480px thumb).',
+  label = 'Upload Photos',
+  helperText = 'Drag & drop photos here (JPG, PNG, or HEIC, up to 10 MB each).',
 }: ImageUploaderProps) {
   const { token } = useAdminAuth();
   const { showToast } = useToast();
@@ -212,7 +211,7 @@ export function ImageUploader({
           fileName: file.name,
           originalSize: file.size,
           progress: 12,
-          stage: 'Converting to WebP (1600px + 480px thumb)…',
+          stage: 'Preparing photo…',
         },
       ]);
 
@@ -221,7 +220,7 @@ export function ImageUploader({
         updateTask(taskId, {
           webpSize: converted.mainBlob.size,
           progress: 30,
-          stage: `Converted (${formatFileSize(file.size)} → ${formatFileSize(converted.mainBlob.size)})`,
+          stage: 'Uploading photo…',
         });
 
         const registered = await uploadWebpMediaPipeline({
@@ -267,7 +266,10 @@ export function ImageUploader({
       }
       showToast({
         type: 'success',
-        title: `${newlyUploaded.length} WebP ${newlyUploaded.length === 1 ? 'image' : 'images'} uploaded`,
+        title:
+          newlyUploaded.length === 1
+            ? 'Photo uploaded successfully'
+            : `${newlyUploaded.length} photos uploaded successfully`,
       });
     }
 
@@ -313,14 +315,14 @@ export function ImageUploader({
       onChange(remaining);
       showToast({
         type: 'info',
-        title: 'Image removed',
-        description: 'Media record and WebP storage files deleted.',
+        title: 'Photo removed',
+        description: 'The photo has been deleted.',
       });
     } catch (err) {
       showToast({
         type: 'error',
         title: 'Delete failed',
-        description: err instanceof Error ? err.message : 'Could not delete image.',
+        description: err instanceof Error ? err.message : 'Could not remove photo. Please try again.',
       });
     } finally {
       setRemovingId(null);
@@ -344,7 +346,7 @@ export function ImageUploader({
         </span>
         {value.length > 0 && (
           <span className="text-[11px] text-muted">
-            {value.length} {value.length === 1 ? 'image' : 'images'} (WebP only)
+            {value.length} {value.length === 1 ? 'photo' : 'photos'}
           </span>
         )}
       </div>
@@ -387,15 +389,10 @@ export function ImageUploader({
         <p className="mt-1 text-xs text-muted max-w-md mx-auto">{helperText}</p>
       </div>
 
-      {/* Active Upload Progress & Before/After Size Savings */}
+      {/* Active Upload Progress */}
       {tasks.length > 0 && (
         <div className="space-y-2">
-          {tasks.map((task) => {
-            const savingsPct =
-              task.webpSize && task.originalSize > 0
-                ? Math.max(0, Math.round((1 - task.webpSize / task.originalSize) * 100))
-                : null;
-            return (
+          {tasks.map((task) => (
               <div
                 key={task.id}
                 className="bg-card border border-border rounded-[4px] p-3 text-xs space-y-1.5"
@@ -411,16 +408,7 @@ export function ImageUploader({
                     )}
                     <span className="truncate">{task.fileName}</span>
                   </span>
-                  <span className="text-muted tabular-nums shrink-0">
-                    {formatFileSize(task.originalSize)}
-                    {task.webpSize !== undefined && (
-                      <>
-                        {' '}
-                        → <strong className="text-success">{formatFileSize(task.webpSize)}</strong>
-                        {savingsPct !== null && ` (-${savingsPct}%)`}
-                      </>
-                    )}
-                  </span>
+                  <span className="text-muted tabular-nums shrink-0">{task.progress}%</span>
                 </div>
 
                 <div className="w-full h-1.5 rounded-full bg-beige overflow-hidden">
@@ -435,8 +423,7 @@ export function ImageUploader({
                   {task.error || task.stage}
                 </p>
               </div>
-            );
-          })}
+          ))}
         </div>
       )}
 
@@ -465,15 +452,15 @@ export function ImageUploader({
                   {resolvedUrl ? (
                     <img
                       src={resolvedUrl}
-                      alt={item.storage_path}
+                      alt={`Uploaded photo ${idx + 1}`}
                       loading="lazy"
                       className="w-full h-full object-cover"
                     />
                   ) : (
                     <StorageImage
                       storagePath={item.storage_path}
-                      alt={item.storage_path}
-                      fallbackLabel={`Image ${idx + 1}`}
+                      alt={`Uploaded photo ${idx + 1}`}
+                      fallbackLabel={`Photo ${idx + 1}`}
                       loading="lazy"
                     />
                   )}
@@ -494,14 +481,7 @@ export function ImageUploader({
                   )}
                 </div>
 
-                {/* Compression summary & action buttons */}
                 <div className="p-2 space-y-1.5 bg-card">
-                  {item.original_size && item.webp_size && (
-                    <p className="text-[10px] text-muted tabular-nums truncate">
-                      {formatFileSize(item.original_size)} →{' '}
-                      <span className="text-success font-bold">{formatFileSize(item.webp_size)}</span>
-                    </p>
-                  )}
 
                   <div className="flex items-center justify-between gap-1.5">
                     {multiple ? (

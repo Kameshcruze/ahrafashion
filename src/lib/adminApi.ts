@@ -29,6 +29,7 @@ import {
   SEED_SHIPPING_ZONES,
 } from '../data/seedCatalog';
 import { calculateAutoSalePrice, slugifyText } from '../utils/adminHelpers';
+import { toFriendlyErrorMessage } from '../utils/friendlyErrors';
 
 export const ADMIN_SESSION_STORAGE_KEY = 'ahra_admin_session_v1';
 export const ADMIN_SESSION_EXPIRED_EVENT = 'ahra:admin-session-expired';
@@ -136,7 +137,7 @@ function isAuthErrorMessage(message: string, code?: string): boolean {
 }
 
 function handleSupabaseRpcError(error: { message?: string; code?: string }): never {
-  const msg = error.message || 'An unexpected database error occurred.';
+  const msg = error.message || '';
   if (isAuthErrorMessage(msg, error.code)) {
     if (typeof window !== 'undefined') {
       window.sessionStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
@@ -144,7 +145,7 @@ function handleSupabaseRpcError(error: { message?: string; code?: string }): nev
     }
     throw new AdminSessionExpiredError();
   }
-  throw new Error(msg);
+  throw new Error(toFriendlyErrorMessage(msg, 'Something went wrong. Please try again.'));
 }
 
 // ============================================================================
@@ -1913,7 +1914,7 @@ export async function uploadWebpMediaPipeline(params: {
   const { token, folder, mainBlob, thumbBlob, width, height, onProgress } = params;
 
   if (isSupabaseConfigured && supabase) {
-    onProgress?.(35, 'Requesting signed upload URL…');
+    onProgress?.(35, 'Preparing upload…');
     const { data: signedData, error: fnError } = await supabase.functions.invoke<SignUploadResponse>(
       'admin-upload',
       {
@@ -1933,14 +1934,16 @@ export async function uploadWebpMediaPipeline(params: {
     );
 
     if (fnError || !signedData) {
-      const msg = fnError?.message || 'Failed to get signed upload URL from admin-upload.';
+      const msg = fnError?.message || '';
       if (isAuthErrorMessage(msg)) {
         handleSupabaseRpcError({ message: msg, code: '42501' });
       }
-      throw new Error(msg);
+      throw new Error(
+        toFriendlyErrorMessage(msg, 'Unable to upload photo right now. Please try again.'),
+      );
     }
 
-    onProgress?.(60, 'Uploading WebP image…');
+    onProgress?.(60, 'Uploading photo…');
     const { error: mainUploadErr } = await supabase.storage
       .from(signedData.bucket || 'ahra-media')
       .uploadToSignedUrl(signedData.storage_path, signedData.upload_token, mainBlob, {
@@ -1949,12 +1952,14 @@ export async function uploadWebpMediaPipeline(params: {
       });
 
     if (mainUploadErr) {
-      throw new Error(mainUploadErr.message || 'Failed to upload WebP image to storage.');
+      throw new Error(
+        toFriendlyErrorMessage(mainUploadErr.message, 'Unable to upload photo. Please try again.'),
+      );
     }
 
     let thumbPath: string | null = null;
     if (signedData.thumb) {
-      onProgress?.(78, 'Uploading 480px WebP thumbnail…');
+      onProgress?.(78, 'Finishing upload…');
       const { error: thumbErr } = await supabase.storage
         .from(signedData.bucket || 'ahra-media')
         .uploadToSignedUrl(signedData.thumb.thumb_path, signedData.thumb.upload_token, thumbBlob, {
@@ -1966,7 +1971,7 @@ export async function uploadWebpMediaPipeline(params: {
       }
     }
 
-    onProgress?.(90, 'Registering media record…');
+    onProgress?.(90, 'Saving photo…');
     const { data: mediaId, error: regError } = await supabase.rpc('admin_register_media', {
       p_token: token,
       p_storage_path: signedData.storage_path,
@@ -1977,7 +1982,7 @@ export async function uploadWebpMediaPipeline(params: {
     });
 
     if (regError || !mediaId) {
-      handleSupabaseRpcError(regError ?? { message: 'Failed to register media record.' });
+      handleSupabaseRpcError(regError ?? { message: 'Unable to save photo. Please try again.' });
     }
 
     onProgress?.(100, 'Uploaded');
@@ -1991,13 +1996,13 @@ export async function uploadWebpMediaPipeline(params: {
     };
   }
 
-  // Preview mode simulation: genuinely stores the browser-converted WebP object URL & registers media ID
+  // Preview mode simulation: stores browser-converted WebP object URL & registers media ID
   const store = assertPreviewToken(token);
-  onProgress?.(45, 'Requesting signed upload URL…');
+  onProgress?.(45, 'Preparing upload…');
   await new Promise((r) => setTimeout(r, 120));
-  onProgress?.(75, 'Uploading WebP image & thumbnail…');
+  onProgress?.(75, 'Uploading photo…');
   await new Promise((r) => setTimeout(r, 120));
-  onProgress?.(92, 'Registering media record…');
+  onProgress?.(92, 'Saving photo…');
 
   const id = crypto.randomUUID ? crypto.randomUUID() : `media-${Date.now()}`;
   const storagePath = `${folder}/${id}.webp`;

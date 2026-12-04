@@ -3,7 +3,6 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, Loader2, Lock, ShieldCheck, User } from 'lucide-react';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useToast } from '../../context/ToastContext';
-import { isSupabaseConfigured } from '../../lib/supabase';
 import { BrandLogo } from '../../components/ui/BrandLogo';
 
 export function AdminLoginPage() {
@@ -163,7 +162,7 @@ export function AdminLoginPage() {
             <div className="pt-3 border-t border-border/70 flex items-center justify-between text-xs text-muted">
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-gold-dark shrink-0" aria-hidden="true" />
-                <span>Session stored securely per tab</span>
+                <span>Protected admin sign-in</span>
               </span>
               <Link
                 to="/"
@@ -173,16 +172,6 @@ export function AdminLoginPage() {
                 <span>Storefront</span>
               </Link>
             </div>
-
-            {!isSupabaseConfigured && (
-              <div className="p-3 rounded-[4px] bg-beige/70 border border-gold/40 text-[11px] text-espresso leading-relaxed">
-                <span className="font-bold text-gold-dark uppercase tracking-wider">Preview Mode:</span>{' '}
-                Use username <strong className="font-bold">admin</strong> and password{' '}
-                <strong className="font-bold">ChangeMe@Ahra2026</strong>. When Supabase environment
-                variables are configured, authentication runs against the server{' '}
-                <code className="font-mono text-[10px]">admin_login</code> RPC.
-              </div>
-            )}
           </form>
         </div>
       </div>

@@ -130,7 +130,7 @@ export function AdminDiscountsPage() {
           Discounts &amp; Offers
         </h1>
         <p className="text-xs sm:text-sm text-muted">
-          Create percentage or flat ₹ promo codes validated server-side during cart and checkout.
+          Create percentage or flat ₹ promo codes for customers to use during cart and checkout.
         </p>
       </div>
 

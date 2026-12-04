@@ -30,6 +30,7 @@ import {
   getPreviewStockOverride,
   recordPreviewCustomerOrder,
 } from './adminApi';
+import { toFriendlyErrorMessage } from '../utils/friendlyErrors';
 
 type RawRelation<T> = T | T[] | null | undefined;
 
@@ -326,7 +327,9 @@ export async function placeCustomerOrder(
       payload: sanitizedPayload,
     });
     if (error) {
-      throw new Error(error.message || 'Unable to place your order. Please try again.');
+      throw new Error(
+        toFriendlyErrorMessage(error.message, 'Unable to place your order. Please try again.'),
+      );
     }
     const result = data as PlaceOrderResult;
     return {
@@ -452,7 +455,11 @@ export async function validateCouponCode(
       p_subtotal: subtotal,
     });
     if (error) {
-      return { valid: false, discount: 0, message: error.message || 'Could not validate coupon.' };
+      return {
+        valid: false,
+        discount: 0,
+        message: toFriendlyErrorMessage(error.message, 'Could not apply coupon. Please try again.'),
+      };
     }
     return data as ValidateCouponResult;
   }
@@ -502,7 +509,12 @@ export async function trackCustomerOrder(
       p_phone: cleanPhone,
     });
     if (error) {
-      throw new Error(error.message || 'Unable to look up order.');
+      throw new Error(
+        toFriendlyErrorMessage(
+          error.message,
+          'Unable to look up your order right now. Please try again.',
+        ),
+      );
     }
     return (data as TrackOrderResult | null) ?? null;
   }
@@ -553,7 +565,9 @@ export async function submitContactMessage(payload: {
   if (isSupabaseConfigured && supabase) {
     const { error } = await supabase.from('messages').insert([{ name, email, message }]);
     if (error) {
-      throw new Error(error.message || 'Could not send your message. Please try again.');
+      throw new Error(
+        toFriendlyErrorMessage(error.message, 'Could not send your message. Please try again.'),
+      );
     }
   }
 

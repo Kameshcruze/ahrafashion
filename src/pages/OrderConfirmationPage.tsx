@@ -152,7 +152,7 @@ export function OrderConfirmationPage() {
                 <div className="mt-7 pt-6 border-t border-border text-left space-y-4">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-wider text-muted mb-2">
-                      Order Summary (Server Verified)
+                      Order Summary
                     </p>
                     <div className="space-y-1.5 text-xs sm:text-sm">
                       {confirmation.items.map((item, index) => (

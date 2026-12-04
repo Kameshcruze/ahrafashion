@@ -54,7 +54,11 @@ export function TrackOrderPage() {
       const result = await trackCustomerOrder(trimmedCode, rawPhone);
       setOrder(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to fetch order details.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to look up your order right now. Please try again.',
+      );
     } finally {
       setLoading(false);
     }

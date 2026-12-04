@@ -144,7 +144,7 @@ export function AdminCategoriesPage() {
       <div>
         <h1 className="font-serif text-2xl sm:text-3xl font-medium text-espresso">Categories</h1>
         <p className="text-xs sm:text-sm text-muted">
-          Manage top-level collections (Dresses, Jewellery) and their subcategories with WebP imagery.
+          Manage top-level collections (Dresses, Jewellery) and their subcategories.
         </p>
       </div>
 
@@ -254,8 +254,8 @@ export function AdminCategoriesPage() {
             multiple={false}
             value={imageItems}
             onChange={setImageItems}
-            label="Category Tile Image"
-            helperText="WebP converted automatically (max 10 MB)."
+            label="Category Tile Photo"
+            helperText="Upload a collection photo (JPG or PNG, up to 10 MB)."
           />
 
           <button

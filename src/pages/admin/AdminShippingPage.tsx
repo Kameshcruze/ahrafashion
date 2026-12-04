@@ -492,8 +492,8 @@ export function AdminShippingPage() {
                   Cash on Delivery (COD): Permanently Disabled
                 </p>
                 <p className="text-xs text-muted mt-1">
-                  Per AHRA Fashion store policy, COD is permanently disabled in both the storefront
-                  checkout and backend database RPCs and cannot be enabled.
+                  Per AHRA Fashion store policy, Cash on Delivery is permanently disabled and
+                  cannot be enabled. All orders use UPI only.
                 </p>
               </div>
             </div>

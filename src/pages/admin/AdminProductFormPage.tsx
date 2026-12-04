@@ -594,7 +594,7 @@ export function AdminProductFormPage() {
               multiple
               value={images}
               onChange={setImages}
-              label="Product Images (WebP Auto-Converted)"
+              label="Product Photos"
             />
           </section>
         </div>

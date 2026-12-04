@@ -488,8 +488,8 @@ export function AdminSettingsPage() {
               <h2 className="font-serif text-xl font-semibold text-espresso">Admin Account Security</h2>
             </div>
             <p className="text-xs text-muted leading-relaxed">
-              Your admin session token is stored in browser sessionStorage only and expires automatically.
-              Updating your password revokes all other active admin sessions immediately.
+              For your security, your sign-in session expires automatically when you close the
+              browser. Updating your password signs out all other active sessions immediately.
             </p>
             <button
               type="button"
@@ -681,7 +681,7 @@ export function AdminSettingsPage() {
                 multiple={false}
                 value={slideImage}
                 onChange={setSlideImage}
-                label="Hero Slide Image (16:9 WebP)"
+                label="Hero Slide Photo (Wide 16:9)"
               />
 
               <button
@@ -828,7 +828,7 @@ export function AdminSettingsPage() {
                 multiple={false}
                 value={bannerImage}
                 onChange={setBannerImage}
-                label="Banner Feature Image (WebP)"
+                label="Banner Feature Photo"
               />
             </div>
 
