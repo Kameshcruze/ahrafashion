@@ -25,8 +25,11 @@ import {
 import { normalizeIndianPhone } from './adminUploadValidation';
 import { computeZoneShipping, formatWhatsAppPhone } from '../utils/checkout';
 import { getEffectivePrice } from '../utils/cart';
-
-const PREVIEW_ORDERS_STORAGE_KEY = 'ahra_preview_orders_v1';
+import {
+  findPreviewOrderByCodeAndPhone,
+  getPreviewStockOverride,
+  recordPreviewCustomerOrder,
+} from './adminApi';
 
 type RawRelation<T> = T | T[] | null | undefined;
 
@@ -132,7 +135,10 @@ export async function fetchCategories(): Promise<StorefrontCategory[]> {
 
 export async function fetchProducts(): Promise<StorefrontProduct[]> {
   if (!isSupabaseConfigured || !supabase) {
-    return SEED_PRODUCTS;
+    return SEED_PRODUCTS.map((p) => {
+      const liveStock = getPreviewStockOverride(p.id);
+      return liveStock !== null ? { ...p, stock: liveStock } : p;
+    });
   }
 
   const { data, error } = await supabase
@@ -379,56 +385,47 @@ export async function placeCustomerOrder(
   const orderCode = `AHRA${Math.floor(100000 + Math.random() * 900000)}`;
   const orderId = crypto.randomUUID ? crypto.randomUUID() : `preview-${Date.now()}`;
 
-  // Store preview order in sessionStorage so Track Order works immediately in preview mode
-  if (typeof window !== 'undefined') {
-    try {
-      const existingRaw = window.sessionStorage.getItem(PREVIEW_ORDERS_STORAGE_KEY);
-      const existing: Array<TrackOrderResult & { phone: string }> = existingRaw
-        ? JSON.parse(existingRaw)
-        : [];
-      const orderItems = sanitizedPayload.items.map((item, idx) => {
-        const product = SEED_PRODUCTS.find((p) => p.id === item.product_id)!;
-        return {
-          id: `${orderId}-item-${idx + 1}`,
-          order_id: orderId,
-          product_id: product.id,
-          name_snapshot: product.name,
-          sku_snapshot: product.sku,
-          size: item.size ?? null,
-          qty: item.qty,
-          unit_price: getEffectivePrice(product.price, product.salePrice),
-          image_path_snapshot: product.images[0]?.storagePath ?? null,
-        };
-      });
+  // Sync newly placed preview order into shared admin + Track Order preview store
+  const orderItems = sanitizedPayload.items.map((item, idx) => {
+    const product = SEED_PRODUCTS.find((p) => p.id === item.product_id)!;
+    return {
+      id: `${orderId}-item-${idx + 1}`,
+      order_id: orderId,
+      product_id: product.id,
+      name_snapshot: product.name,
+      sku_snapshot: product.sku,
+      size: item.size ?? null,
+      qty: item.qty,
+      unit_price: getEffectivePrice(product.price, product.salePrice),
+      image_path_snapshot: product.images[0]?.storagePath ?? null,
+    };
+  });
 
-      existing.unshift({
-        order_code: orderCode,
-        customer_name: sanitizedPayload.customer_name,
-        phone: sanitizedPayload.phone,
-        city: sanitizedPayload.city,
-        state: sanitizedPayload.state,
-        pincode: sanitizedPayload.pincode,
-        subtotal,
-        discount,
-        shipping,
-        total,
-        coupon_code: sanitizedPayload.coupon_code ?? null,
-        status: 'Pending Payment',
-        payment_method: 'UPI (via WhatsApp)',
-        payment_status: 'Unpaid',
-        tracking_number: null,
-        created_at: new Date().toISOString(),
-        items: orderItems,
-      });
-
-      window.sessionStorage.setItem(
-        PREVIEW_ORDERS_STORAGE_KEY,
-        JSON.stringify(existing.slice(0, 15)),
-      );
-    } catch {
-      // Ignore storage errors
-    }
-  }
+  recordPreviewCustomerOrder({
+    id: orderId,
+    order_code: orderCode,
+    customer_name: sanitizedPayload.customer_name,
+    phone: sanitizedPayload.phone,
+    email: sanitizedPayload.email,
+    address: sanitizedPayload.address,
+    city: sanitizedPayload.city,
+    state: sanitizedPayload.state,
+    pincode: sanitizedPayload.pincode,
+    subtotal,
+    discount,
+    shipping,
+    total,
+    coupon_code: sanitizedPayload.coupon_code ?? null,
+    status: 'Pending Payment',
+    payment_method: 'UPI (via WhatsApp)',
+    payment_status: 'Unpaid',
+    upi_reference: null,
+    tracking_number: null,
+    notes: sanitizedPayload.notes ?? null,
+    stock_deducted: false,
+    created_at: new Date().toISOString(),
+    items: orderItems,
+  });
 
   return {
     order_id: orderId,
@@ -510,20 +507,27 @@ export async function trackCustomerOrder(
     return (data as TrackOrderResult | null) ?? null;
   }
 
-  // Deterministic sample order + recently placed preview orders
-  if (typeof window !== 'undefined') {
-    try {
-      const raw = window.sessionStorage.getItem(PREVIEW_ORDERS_STORAGE_KEY);
-      if (raw) {
-        const previewOrders = JSON.parse(raw) as Array<TrackOrderResult & { phone: string }>;
-        const match = previewOrders.find(
-          (o) => o.order_code === cleanCode && normalizeIndianPhone(o.phone) === cleanPhone,
-        );
-        if (match) return match;
-      }
-    } catch {
-      // Ignore storage parse error
-    }
+  // Live lookup against shared preview store (reflects admin status/payment updates immediately)
+  const matched = findPreviewOrderByCodeAndPhone(cleanCode, cleanPhone);
+  if (matched) {
+    return {
+      order_code: matched.order_code,
+      customer_name: matched.customer_name,
+      city: matched.city,
+      state: matched.state,
+      pincode: matched.pincode,
+      subtotal: matched.subtotal,
+      discount: matched.discount,
+      shipping: matched.shipping,
+      total: matched.total,
+      coupon_code: matched.coupon_code,
+      status: matched.status,
+      payment_method: matched.payment_method,
+      payment_status: matched.payment_status,
+      tracking_number: matched.tracking_number,
+      created_at: matched.created_at,
+      items: matched.items,
+    };
   }
 
   if (cleanCode === SEED_DEMO_TRACK_ORDER.order_code && cleanPhone === '9585262522') {

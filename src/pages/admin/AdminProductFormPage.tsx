@@ -708,7 +708,7 @@ export function AdminProductFormPage() {
                   type="checkbox"
                   checked={flag.checked}
                   onChange={(e) => flag.set(e.target.checked)}
-                  className="w-4 h-4 accent-[#4A2A18]"
+                  className="w-4 h-4 accent-primary"
                 />
               </label>
             ))}

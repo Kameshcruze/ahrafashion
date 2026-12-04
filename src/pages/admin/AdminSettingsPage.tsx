@@ -670,7 +670,7 @@ export function AdminSettingsPage() {
                     type="checkbox"
                     checked={slideActive}
                     onChange={(e) => setSlideActive(e.target.checked)}
-                    className="w-4 h-4 accent-[#4A2A18]"
+                    className="w-4 h-4 accent-primary"
                   />
                   <span>Active Slide</span>
                 </label>
@@ -711,7 +711,12 @@ export function AdminSettingsPage() {
                 >
                   <div className="w-full sm:w-36 aspect-[16/9] rounded-[4px] overflow-hidden bg-cream border border-border shrink-0">
                     {s.preview_url ? (
-                      <img src={s.preview_url} alt={s.title} className="w-full h-full object-cover" />
+                      <img
+                        src={s.preview_url}
+                        alt={s.title}
+                        loading="lazy"
+                        className="w-full h-full object-cover"
+                      />
                     ) : (
                       <StorageImage
                         storagePath={s.storage_path}

@@ -370,6 +370,7 @@ export function AdminProductsPage() {
                               <img
                                 src={mainImg.preview_url}
                                 alt={prod.name}
+                                loading="lazy"
                                 className="w-full h-full object-cover"
                               />
                             ) : (

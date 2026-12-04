@@ -324,7 +324,7 @@ export function AdminShippingPage() {
                 type="checkbox"
                 checked={zoneActive}
                 onChange={(e) => setZoneActive(e.target.checked)}
-                className="w-4 h-4 accent-[#4A2A18]"
+                className="w-4 h-4 accent-primary"
               />
               <span>Zone active at checkout</span>
             </label>
@@ -439,7 +439,7 @@ export function AdminShippingPage() {
               type="checkbox"
               checked={freeDeliveryEnabled}
               onChange={(e) => setFreeDeliveryEnabled(e.target.checked)}
-              className="w-4 h-4 accent-[#4A2A18]"
+              className="w-4 h-4 accent-primary"
             />
           </label>
 

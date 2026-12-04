@@ -237,7 +237,7 @@ export function AdminDiscountsPage() {
               type="checkbox"
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
-              className="w-4 h-4 accent-[#4A2A18]"
+              className="w-4 h-4 accent-primary"
             />
             <span>Active for customers</span>
           </label>

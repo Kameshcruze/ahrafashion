@@ -51,8 +51,8 @@ export function SalesOverviewChart({ data }: { data: SalesPoint[] }) {
       >
         <defs>
           <linearGradient id="ahraSalesArea" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#B8893B" stopOpacity="0.32" />
-            <stop offset="100%" stopColor="#B8893B" stopOpacity="0.02" />
+            <stop offset="0%" stopColor="var(--color-gold)" stopOpacity="0.32" />
+            <stop offset="100%" stopColor="var(--color-gold)" stopOpacity="0.02" />
           </linearGradient>
         </defs>
 
@@ -66,7 +66,7 @@ export function SalesOverviewChart({ data }: { data: SalesPoint[] }) {
                 y1={y}
                 x2={padX + plotW}
                 y2={y}
-                stroke="#E6D9C6"
+                stroke="var(--color-border)"
                 strokeDasharray="3 3"
               />
               <text
@@ -74,7 +74,7 @@ export function SalesOverviewChart({ data }: { data: SalesPoint[] }) {
                 y={y + 4}
                 textAnchor="end"
                 fontSize="10"
-                fill="#7A685C"
+                fill="var(--color-muted)"
               >
                 {val >= 1000 ? `₹${(val / 1000).toFixed(val >= 10000 ? 0 : 1)}k` : `₹${val}`}
               </text>
@@ -83,11 +83,11 @@ export function SalesOverviewChart({ data }: { data: SalesPoint[] }) {
         })}
 
         <path d={areaPath} fill="url(#ahraSalesArea)" />
-        <path d={linePath} fill="none" stroke="#9A6F2A" strokeWidth="2.5" strokeLinejoin="round" />
+        <path d={linePath} fill="none" stroke="var(--color-gold-dark)" strokeWidth="2.5" strokeLinejoin="round" />
 
         {points.map((p, idx) => (
           <g key={`${p.label}-${idx}`}>
-            <circle cx={p.x} cy={p.y} r="4.2" fill="#FFFBF5" stroke="#4A2A18" strokeWidth="2">
+            <circle cx={p.x} cy={p.y} r="4.2" fill="var(--color-card)" stroke="var(--color-primary)" strokeWidth="2">
               <title>
                 {p.label}: {formatINR(p.revenue)} ({p.orders} orders)
               </title>
@@ -98,7 +98,7 @@ export function SalesOverviewChart({ data }: { data: SalesPoint[] }) {
                 y={height - 4}
                 textAnchor="middle"
                 fontSize="10"
-                fill="#7A685C"
+                fill="var(--color-muted)"
               >
                 {p.label}
               </text>
@@ -110,7 +110,13 @@ export function SalesOverviewChart({ data }: { data: SalesPoint[] }) {
   );
 }
 
-const DONUT_COLORS = ['#4A2A18', '#B8893B', '#5A2D3A', '#9A6F2A', '#7A685C'];
+const DONUT_COLORS = [
+  'var(--color-primary)',
+  'var(--color-gold)',
+  'var(--color-plum)',
+  'var(--color-gold-dark)',
+  'var(--color-muted)',
+];
 
 export function TopCategoriesDonutChart({
   data,

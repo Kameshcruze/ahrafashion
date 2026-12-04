@@ -414,7 +414,7 @@ export function AdminDashboardPage() {
 
           {/* Luxury Brand Image Card */}
           <section className="rounded-[6px] overflow-hidden border border-gold/40 bg-admin-sidebar text-cream shadow-[var(--shadow-card)]">
-            <div className="h-36 relative overflow-hidden bg-gradient-to-br from-[#3A1E28] via-[#26140F] to-[#111111] p-5 flex flex-col justify-between">
+            <div className="h-36 relative overflow-hidden bg-gradient-to-br from-plum via-chocolate to-admin-sidebar p-5 flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.18em] text-gold-light">
                   <Sparkles className="w-3 h-3" aria-hidden="true" />

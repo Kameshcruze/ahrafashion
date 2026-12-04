@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="ahraGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D4AF5A" />
+      <stop offset="100%" stop-color="#A67C2E" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="12" fill="#111111" />
+  <rect x="3" y="3" width="58" height="58" rx="9" fill="none" stroke="url(#ahraGold)" stroke-width="1.5" opacity="0.7" />
+  <path d="M32 12c-1.8 4.4-5.2 6.8-9.5 7.4 4.1 1.2 7.2 3.8 9.5 7.6 2.3-3.8 5.4-6.4 9.5-7.6-4.3-.6-7.7-3-9.5-7.4z" fill="url(#ahraGold)" />
+  <text x="32" y="48" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="24" font-weight="600" letter-spacing="1.5" fill="url(#ahraGold)">A</text>
+</svg>

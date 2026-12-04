@@ -30,6 +30,7 @@ import { AdminShippingPage } from './pages/admin/AdminShippingPage';
 import { AdminDiscountsPage } from './pages/admin/AdminDiscountsPage';
 import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
 import { AdminReportsPage } from './pages/admin/AdminReportsPage';
+import { RouteSeo } from './components/seo/RouteSeo';
 
 export default function App() {
   return (
@@ -37,6 +38,7 @@ export default function App() {
       <AdminAuthProvider>
         <StoreProvider>
           <BrowserRouter>
+            <RouteSeo />
             <Routes>
               {/* Storefront Routes */}
               <Route element={<StorefrontLayout />}>

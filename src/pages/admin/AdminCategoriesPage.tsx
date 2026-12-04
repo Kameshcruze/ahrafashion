@@ -244,7 +244,7 @@ export function AdminCategoriesPage() {
               type="checkbox"
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
-              className="w-4 h-4 accent-[#4A2A18]"
+              className="w-4 h-4 accent-primary"
             />
             <span>Active on storefront</span>
           </label>
@@ -306,6 +306,7 @@ export function AdminCategoriesPage() {
                                 <img
                                   src={cat.preview_url}
                                   alt={cat.name}
+                                  loading="lazy"
                                   className="w-full h-full object-cover"
                                 />
                               ) : (

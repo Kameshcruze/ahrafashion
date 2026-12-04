@@ -32,6 +32,9 @@ import { calculateAutoSalePrice, slugifyText } from '../utils/adminHelpers';
 
 export const ADMIN_SESSION_STORAGE_KEY = 'ahra_admin_session_v1';
 export const ADMIN_SESSION_EXPIRED_EVENT = 'ahra:admin-session-expired';
+const PREVIEW_ORDERS_SYNC_KEY = 'ahra_preview_orders_v1';
+const PREVIEW_STOCK_SYNC_KEY = 'ahra_preview_stock_v1';
+const UUID_TOKEN_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export class AdminSessionExpiredError extends Error {
   constructor(message = 'Your admin session has expired. Please sign in again.') {
@@ -579,21 +582,123 @@ let previewStoreSingleton: PreviewAdminStore | null = null;
 function getPreviewStore(): PreviewAdminStore {
   if (!previewStoreSingleton) {
     previewStoreSingleton = initPreviewStore();
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = window.sessionStorage.getItem(PREVIEW_ORDERS_SYNC_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw) as AdminOrderDetail[];
+          if (Array.isArray(saved)) {
+            for (const ord of [...saved].reverse()) {
+              if (!ord?.order_code) continue;
+              const existingIdx = previewStoreSingleton.orders.findIndex(
+                (o) => o.order_code === ord.order_code,
+              );
+              if (existingIdx >= 0) {
+                previewStoreSingleton.orders[existingIdx] = ord;
+              } else {
+                previewStoreSingleton.orders.unshift(ord);
+              }
+            }
+          }
+        }
+        const rawStock = window.sessionStorage.getItem(PREVIEW_STOCK_SYNC_KEY);
+        if (rawStock) {
+          const savedStock = JSON.parse(rawStock) as Record<string, number>;
+          if (savedStock && typeof savedStock === 'object') {
+            for (const prod of previewStoreSingleton.products) {
+              if (typeof savedStock[prod.id] === 'number') {
+                prod.stock = Math.max(0, Math.floor(savedStock[prod.id]));
+              }
+            }
+          }
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    }
   }
   return previewStoreSingleton;
 }
 
+function persistPreviewOrdersToSession(orders: AdminOrderDetail[]) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(PREVIEW_ORDERS_SYNC_KEY, JSON.stringify(orders.slice(0, 25)));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function persistPreviewStockToSession(products: AdminProductRow[]) {
+  if (typeof window === 'undefined') return;
+  try {
+    const stockMap: Record<string, number> = {};
+    for (const p of products) {
+      stockMap[p.id] = p.stock;
+    }
+    window.sessionStorage.setItem(PREVIEW_STOCK_SYNC_KEY, JSON.stringify(stockMap));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function recordPreviewCustomerOrder(order: AdminOrderDetail): void {
+  const store = getPreviewStore();
+  store.orders.unshift(order);
+  persistPreviewOrdersToSession(store.orders);
+}
+
+export function getPreviewStockOverride(productId: string): number | null {
+  const store = getPreviewStore();
+  const found = store.products.find((p) => p.id === productId);
+  return found ? found.stock : null;
+}
+
+export function findPreviewOrderByCodeAndPhone(
+  orderCode: string,
+  normalizedPhone: string,
+): AdminOrderDetail | null {
+  const store = getPreviewStore();
+  const cleanCode = orderCode.trim().toUpperCase();
+  const match = store.orders.find(
+    (o) =>
+      o.order_code.toUpperCase() === cleanCode &&
+      o.phone.replace(/\D/g, '').slice(-10) === normalizedPhone,
+  );
+  return match ? { ...match, items: [...match.items] } : null;
+}
+
+function readStoredPreviewToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(ADMIN_SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { token?: string; expires_at?: string };
+    if (!parsed?.token || !parsed?.expires_at) return null;
+    if (new Date(parsed.expires_at).getTime() <= Date.now()) return null;
+    return parsed.token;
+  } catch {
+    return null;
+  }
+}
+
 function assertPreviewToken(token: string): PreviewAdminStore {
   const store = getPreviewStore();
-  if (!token) {
-    if (typeof window !== 'undefined') {
+  const clean = typeof token === 'string' ? token.trim() : '';
+  const storedToken = readStoredPreviewToken();
+  const isKnownToken =
+    UUID_TOKEN_RE.test(clean) &&
+    (store.activeTokens.has(clean) || (storedToken !== null && storedToken === clean));
+
+  if (!isKnownToken) {
+    if (typeof window !== 'undefined' && storedToken === clean) {
       window.sessionStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
       window.dispatchEvent(new CustomEvent(ADMIN_SESSION_EXPIRED_EVENT));
     }
     throw new AdminSessionExpiredError();
   }
-  // Allow tokens hydrated from sessionStorage across page reloads in preview mode
-  store.activeTokens.add(token);
+
+  store.activeTokens.add(clean);
   return store;
 }
 
@@ -993,6 +1098,8 @@ export async function adminUpdateOrderStatus(
     stock_deducted: stockDeducted,
   };
   store.orders[idx] = updated;
+  persistPreviewOrdersToSession(store.orders);
+  persistPreviewStockToSession(store.products);
   return updated;
 }
 
@@ -1202,6 +1309,7 @@ export async function adminUpdateStock(
   if (lowStockAlert !== undefined) {
     prod.low_stock_alert = Math.max(0, Math.floor(lowStockAlert));
   }
+  persistPreviewStockToSession(store.products);
 }
 
 export async function adminListCategories(token: string): Promise<AdminCategoryRow[]> {

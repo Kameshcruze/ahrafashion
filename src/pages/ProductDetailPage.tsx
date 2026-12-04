@@ -25,6 +25,8 @@ import { SectionHeading } from '../components/ui/SectionHeading';
 import { ProductCard } from '../components/storefront/ProductCard';
 import { SizeGuideModal } from '../components/storefront/SizeGuideModal';
 import { PageSectionSkeleton } from '../components/ui/Skeleton';
+import { applyProductSeo, clearProductSeoJsonLd } from '../components/seo/RouteSeo';
+import { getImageUrl } from '../lib/storage';
 
 const STANDARD_DRESS_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
@@ -61,6 +63,15 @@ export function ProductDetailPage() {
             ? 'M'
             : (found.sizes[0] ?? 'Free Size');
           setSelectedSize(initialSize);
+          applyProductSeo({
+            name: found.name,
+            slug: found.slug,
+            description: found.description,
+            sku: found.sku,
+            price: getDisplayPrice(found),
+            stock: found.stock,
+            imageUrl: found.images[0]?.storagePath ? getImageUrl(found.images[0].storagePath) : null,
+          });
         }
         setLoading(false);
       })
@@ -70,6 +81,7 @@ export function ProductDetailPage() {
 
     return () => {
       active = false;
+      clearProductSeoJsonLd();
     };
   }, [slug]);
 
