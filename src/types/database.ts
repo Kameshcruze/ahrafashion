@@ -93,6 +93,7 @@ export interface DbProduct {
   sale_price: number | null;
   stock: number;
   low_stock_alert: number;
+  hasSizes?: boolean;
   sizes: string[];
   colors: string[];
   is_active: boolean;

@@ -8,7 +8,9 @@ import {
   computePercentDelta,
   computeResizedDimensions,
   formatFileSize,
+  isJewelryCategoryName,
   reorderArray,
+  resolveProductHasSizes,
   slugifyText,
   validateRawImageFile,
 } from './adminHelpers';
@@ -91,3 +93,22 @@ test('slugifyText, formatFileSize, computePercentDelta, and reorderArray work ac
   assert.equal(computePercentDelta(120, 100), 20);
   assert.deepEqual(reorderArray(['a', 'b', 'c'], 2, 0), ['c', 'a', 'b']);
 });
+
+test('isJewelryCategoryName detects jewellery categories and leaves apparel categories unaffected', () => {
+  assert.equal(isJewelryCategoryName('Jewellery'), true);
+  assert.equal(isJewelryCategoryName('Necklaces & Chokers'), true);
+  assert.equal(isJewelryCategoryName('jhumka-earrings'), true);
+  assert.equal(isJewelryCategoryName('Bangles'), true);
+  assert.equal(isJewelryCategoryName('Rings'), true);
+  assert.equal(isJewelryCategoryName('Dresses'), false);
+  assert.equal(isJewelryCategoryName('Anarkali Sets'), false);
+  assert.equal(isJewelryCategoryName(''), false);
+});
+
+test('resolveProductHasSizes respects explicit flag and infers from sizes array for legacy rows', () => {
+  assert.equal(resolveProductHasSizes({ hasSizes: false, sizes: ['M'] }), false);
+  assert.equal(resolveProductHasSizes({ hasSizes: true, sizes: [] }), true);
+  assert.equal(resolveProductHasSizes({ sizes: ['S', 'M', 'L'] }), true);
+  assert.equal(resolveProductHasSizes({ sizes: [] }), false);
+});
+

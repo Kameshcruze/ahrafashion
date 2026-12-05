@@ -59,9 +59,10 @@ export function ProductDetailPage() {
         setProduct(found);
         setRelated(rel);
         if (found) {
-          const initialSize = found.sizes.includes('M')
-            ? 'M'
-            : (found.sizes[0] ?? 'Free Size');
+          const productHasSizes = found.hasSizes !== false && found.sizes.length > 0;
+          const initialSize = productHasSizes
+            ? (found.sizes.includes('M') ? 'M' : (found.sizes[0] ?? ''))
+            : '';
           setSelectedSize(initialSize);
           applyProductSeo({
             name: found.name,
@@ -136,9 +137,14 @@ export function ProductDetailPage() {
   const wishlisted = isInWishlist(product.id);
 
   // Show full XS-XXL scale for sized dresses (disabling unavailable sizes), or product's own sizes for Sarees/Jewellery
+  const productHasSizes = product.hasSizes !== false && product.sizes.length > 0;
   const isStandardSizedDress =
-    product.categorySlug === 'dresses' && !product.sizes.includes('Free Size');
-  const displayedSizes = isStandardSizedDress ? STANDARD_DRESS_SIZES : product.sizes;
+    productHasSizes && product.categorySlug === 'dresses' && !product.sizes.includes('Free Size');
+  const displayedSizes = !productHasSizes
+    ? []
+    : isStandardSizedDress
+      ? STANDARD_DRESS_SIZES
+      : product.sizes;
 
   const prevImage = () =>
     setActiveImageIdx((i) => (i <= 0 ? galleryImages.length - 1 : i - 1));

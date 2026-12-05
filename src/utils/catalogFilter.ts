@@ -18,6 +18,7 @@ export interface StorefrontProduct {
   salePrice: number | null;
   stock: number;
   lowStockAlert: number;
+  hasSizes?: boolean;
   sizes: string[];
   colors: string[];
   isActive: boolean;

@@ -1202,6 +1202,7 @@ export interface UpsertProductInput {
   sale_price: number | null;
   stock: number;
   low_stock_alert: number;
+  hasSizes?: boolean;
   sizes: string[];
   colors: string[];
   is_active: boolean;
@@ -1214,10 +1215,18 @@ export async function adminUpsertProduct(
   token: string,
   payload: UpsertProductInput,
 ): Promise<DbProduct> {
+  const resolvedHasSizes =
+    typeof payload.hasSizes === 'boolean' ? payload.hasSizes : payload.sizes.length > 0;
+  const normalizedSizes = resolvedHasSizes ? payload.sizes : [];
+
   if (isSupabaseConfigured && supabase) {
     const { data, error } = await supabase.rpc('admin_upsert_product', {
       p_token: token,
-      p_payload: payload,
+      p_payload: {
+        ...payload,
+        hasSizes: resolvedHasSizes,
+        sizes: normalizedSizes,
+      },
     });
     if (error) handleSupabaseRpcError(error);
     return data as DbProduct;
@@ -1240,6 +1249,8 @@ export async function adminUpsertProduct(
       id: payload.id,
       subcategory_id: payload.subcategory_id || null,
       sale_price: salePrice,
+      hasSizes: resolvedHasSizes,
+      sizes: normalizedSizes,
       sku: payload.sku.trim().toUpperCase(),
       slug: slugifyText(payload.slug || payload.name),
       category_name: cat?.name ?? store.products[idx].category_name,
@@ -1268,7 +1279,8 @@ export async function adminUpsertProduct(
     sale_price: salePrice,
     stock: payload.stock,
     low_stock_alert: payload.low_stock_alert,
-    sizes: payload.sizes,
+    hasSizes: resolvedHasSizes,
+    sizes: normalizedSizes,
     colors: payload.colors,
     is_active: payload.is_active,
     is_featured: payload.is_featured,

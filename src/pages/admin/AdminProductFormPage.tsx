@@ -20,7 +20,12 @@ import {
   type AdminCategoryRow,
 } from '../../lib/adminApi';
 import type { DiscountType } from '../../types/database';
-import { calculateAutoSalePrice, slugifyText } from '../../utils/adminHelpers';
+import {
+  calculateAutoSalePrice,
+  isJewelryCategoryName,
+  resolveProductHasSizes,
+  slugifyText,
+} from '../../utils/adminHelpers';
 import { formatINR } from '../../utils/cart';
 import { ImageUploader, type UploadedImageItem } from '../../components/admin/ImageUploader';
 
@@ -93,6 +98,8 @@ export function AdminProductFormPage() {
   const [discountValue, setDiscountValue] = useState('');
   const [stock, setStock] = useState('10');
   const [lowStockAlert, setLowStockAlert] = useState('5');
+  const [hasSizes, setHasSizes] = useState(true);
+  const [hasSizesManuallyToggled, setHasSizesManuallyToggled] = useState(false);
   const [sizes, setSizes] = useState<string[]>(['S', 'M', 'L', 'XL']);
   const [colors, setColors] = useState<string[]>(['Gold']);
   const [customColor, setCustomColor] = useState('');
@@ -135,7 +142,10 @@ export function AdminProductFormPage() {
           setDiscountValue(found.discount_value !== null ? String(found.discount_value) : '');
           setStock(String(found.stock));
           setLowStockAlert(String(found.low_stock_alert));
-          setSizes(found.sizes.length ? found.sizes : ['Free Size']);
+          const resolvedHasSizes = resolveProductHasSizes(found);
+          setHasSizes(resolvedHasSizes);
+          setHasSizesManuallyToggled(true);
+          setSizes(resolvedHasSizes ? found.sizes : []);
           setColors(found.colors ?? []);
           setDescription(found.description);
           setIsActive(found.is_active);
@@ -183,6 +193,36 @@ export function AdminProductFormPage() {
     [numericPrice, discountType, numericDiscount],
   );
 
+  const handleToggleHasSizes = () => {
+    setHasSizesManuallyToggled(true);
+    setHasSizes((prev) => {
+      const next = !prev;
+      if (!next) {
+        setSizes([]);
+      }
+      return next;
+    });
+  };
+
+  const applyCategorySizeDefault = (nextCatId: string, nextSubId: string) => {
+    if (isEditing || hasSizesManuallyToggled) return;
+    const cat = categories.find((c) => c.id === nextCatId);
+    const sub = categories.find((c) => c.id === nextSubId);
+    const isJewelry =
+      isJewelryCategoryName(cat?.name) ||
+      isJewelryCategoryName(cat?.slug) ||
+      isJewelryCategoryName(sub?.name) ||
+      isJewelryCategoryName(sub?.slug);
+
+    if (isJewelry) {
+      setHasSizes(false);
+      setSizes([]);
+    } else {
+      setHasSizes(true);
+      setSizes((prev) => (prev.length > 0 ? prev : ['S', 'M', 'L', 'XL']));
+    }
+  };
+
   const toggleSize = (sz: string) => {
     setSizes((prev) => (prev.includes(sz) ? prev.filter((s) => s !== sz) : [...prev, sz]));
   };
@@ -229,7 +269,7 @@ export function AdminProductFormPage() {
       setError('Please enter a valid price greater than ₹0.');
       return;
     }
-    if (sizes.length === 0) {
+    if (hasSizes && sizes.length === 0) {
       setError('Select at least one available size (e.g. M or Free Size).');
       return;
     }
@@ -250,7 +290,8 @@ export function AdminProductFormPage() {
         sale_price: autoSalePrice,
         stock: Math.max(0, Math.floor(Number(stock) || 0)),
         low_stock_alert: Math.max(0, Math.floor(Number(lowStockAlert) || 0)),
-        sizes,
+        hasSizes,
+        sizes: hasSizes ? sizes : [],
         colors,
         is_active: isActive,
         is_featured: isFeatured,
@@ -381,8 +422,10 @@ export function AdminProductFormPage() {
                   id="prod-category"
                   value={categoryId}
                   onChange={(e) => {
-                    setCategoryId(e.target.value);
+                    const nextCatId = e.target.value;
+                    setCategoryId(nextCatId);
                     setSubcategoryId('');
+                    applyCategorySizeDefault(nextCatId, '');
                   }}
                   className="w-full h-10 px-3 bg-cream/70 border border-border rounded-[4px] text-xs font-bold text-espresso focus:border-gold"
                 >
@@ -401,7 +444,11 @@ export function AdminProductFormPage() {
                 <select
                   id="prod-subcategory"
                   value={subcategoryId}
-                  onChange={(e) => setSubcategoryId(e.target.value)}
+                  onChange={(e) => {
+                    const nextSubId = e.target.value;
+                    setSubcategoryId(nextSubId);
+                    applyCategorySizeDefault(categoryId, nextSubId);
+                  }}
                   className="w-full h-10 px-3 bg-cream/70 border border-border rounded-[4px] text-xs font-bold text-espresso focus:border-gold"
                 >
                   <option value="">None / General</option>
@@ -603,28 +650,59 @@ export function AdminProductFormPage() {
         <div className="space-y-6">
           {/* Sizes */}
           <section className="bg-card border border-border rounded-[6px] p-5 shadow-[var(--shadow-card)] space-y-3">
-            <h2 className="font-serif text-lg font-semibold text-espresso">Available Sizes</h2>
-            <p className="text-xs text-muted">Toggle sizes available for this product.</p>
-            <div className="flex flex-wrap gap-2">
-              {STANDARD_SIZES.map((sz) => {
-                const selected = sizes.includes(sz);
-                return (
-                  <button
-                    key={sz}
-                    type="button"
-                    onClick={() => toggleSize(sz)}
-                    aria-pressed={selected}
-                    className={`px-3 py-1.5 rounded-[4px] text-xs font-bold border transition-colors ${
-                      selected
-                        ? 'bg-primary text-cream border-primary'
-                        : 'bg-cream text-espresso border-border hover:border-gold'
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-serif text-lg font-semibold text-espresso">Available Sizes</h2>
+              <div className="flex items-center gap-2 shrink-0">
+                <span id="has-sizes-label" className="text-xs font-medium text-muted">
+                  Has Sizes
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={hasSizes}
+                  aria-labelledby="has-sizes-label"
+                  onClick={handleToggleHasSizes}
+                  className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+                    hasSizes
+                      ? 'bg-primary border-primary'
+                      : 'bg-border-strong border-border-strong'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${
+                      hasSizes ? 'translate-x-4' : 'translate-x-0.5'
                     }`}
-                  >
-                    {sz}
-                  </button>
-                );
-              })}
+                  />
+                </button>
+              </div>
             </div>
+            {hasSizes ? (
+              <>
+                <p className="text-xs text-muted">Toggle sizes available for this product.</p>
+                <div className="flex flex-wrap gap-2">
+                  {STANDARD_SIZES.map((sz) => {
+                    const selected = sizes.includes(sz);
+                    return (
+                      <button
+                        key={sz}
+                        type="button"
+                        onClick={() => toggleSize(sz)}
+                        aria-pressed={selected}
+                        className={`px-3 py-1.5 rounded-[4px] text-xs font-bold border transition-colors ${
+                          selected
+                            ? 'bg-primary text-cream border-primary'
+                            : 'bg-cream text-espresso border-border hover:border-gold'
+                        }`}
+                      >
+                        {sz}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              <p className="text-xs text-muted">Sizes are not applicable for this product.</p>
+            )}
           </section>
 
           {/* Colors */}

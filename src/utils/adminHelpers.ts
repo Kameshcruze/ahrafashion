@@ -224,3 +224,28 @@ export function reorderArray<T>(items: T[], sourceIndex: number, targetIndex: nu
   next.splice(targetIndex, 0, moved);
   return next;
 }
+
+const JEWELRY_CATEGORY_RE =
+  /\b(jewel(?:le)?ry|jewels?|necklaces?|earrings?|bangles?|rings?|bracelets?|pendants?|jhumkas?|chokers?|anklets?|brooch(?:es)?|maang|kundan)\b/i;
+
+/**
+ * Returns true if a category or subcategory name/slug represents jewellery that typically has no sizes.
+ */
+export function isJewelryCategoryName(value?: string | null): boolean {
+  if (!value) return false;
+  return JEWELRY_CATEGORY_RE.test(value.replace(/[-_]+/g, ' '));
+}
+
+/**
+ * Resolves whether a saved product uses sizes, inferring from sizes[] on older products without hasSizes.
+ */
+export function resolveProductHasSizes(product: {
+  hasSizes?: boolean;
+  sizes?: string[] | null;
+}): boolean {
+  if (typeof product.hasSizes === 'boolean') {
+    return product.hasSizes;
+  }
+  return Array.isArray(product.sizes) && product.sizes.length > 0;
+}
+

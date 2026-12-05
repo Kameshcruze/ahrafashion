@@ -187,6 +187,7 @@ export async function fetchProducts(): Promise<StorefrontProduct[]> {
       .sort((a, b) => Number(b.isMain) - Number(a.isMain) || a.position - b.position);
 
     const catSlug = category?.slug === 'jewellery' ? 'jewellery' : 'dresses';
+    const sizes = Array.isArray(row.sizes) ? (row.sizes as string[]) : [];
 
     return {
       id: row.id as string,
@@ -206,7 +207,8 @@ export async function fetchProducts(): Promise<StorefrontProduct[]> {
       salePrice: row.sale_price !== null ? Number(row.sale_price) : null,
       stock: Number(row.stock ?? 0),
       lowStockAlert: Number(row.low_stock_alert ?? 5),
-      sizes: Array.isArray(row.sizes) ? (row.sizes as string[]) : [],
+      hasSizes: sizes.length > 0,
+      sizes,
       colors: Array.isArray(row.colors) ? (row.colors as string[]) : [],
       isActive: Boolean(row.is_active),
       isFeatured: Boolean(row.is_featured),
