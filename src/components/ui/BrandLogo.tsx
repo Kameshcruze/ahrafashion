@@ -90,7 +90,6 @@ export function BrandLogo({ variant = 'header', className = '' }: BrandLogoProps
           </span>
           <span className="w-3.5 h-px bg-white/25" aria-hidden="true" />
         </div>
-        <DiamondOrnament className="w-2 h-2 text-price mt-0.5" />
       </div>
     );
   }
