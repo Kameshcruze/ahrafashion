@@ -117,7 +117,6 @@ export function BrandLogo({ variant = 'header', className = '' }: BrandLogoProps
       <span className="mt-0.5 font-sans text-[9px] font-bold tracking-[0.26em] uppercase text-muted whitespace-nowrap pl-[0.26em]">
         FASHION | JEWELS
       </span>
-      <DiamondOrnament className="w-2.5 h-2.5 text-price mt-0.5" />
     </div>
   );
 }
