@@ -286,7 +286,7 @@ export function AdminCategoriesPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-cream/80 border-b border-border text-[11px] uppercase tracking-wider text-muted">
+                  <tr className="bg-beige border-b border-border text-[11px] uppercase tracking-wider text-muted">
                     <th className="py-3 px-4 font-bold">Category</th>
                     <th className="py-3 px-3 font-bold">Parent</th>
                     <th className="py-3 px-3 font-bold">Slug</th>
@@ -298,7 +298,7 @@ export function AdminCategoriesPage() {
                   {categories.map((cat) => {
                     const parent = categories.find((p) => p.id === cat.parent_id);
                     return (
-                      <tr key={cat.id} className="hover:bg-cream/40">
+                      <tr key={cat.id} className="hover:bg-surface-soft">
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded-[4px] overflow-hidden bg-cream border border-border shrink-0">

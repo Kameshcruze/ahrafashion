@@ -255,7 +255,7 @@ export function ListingPage({ mode }: ListingPageProps) {
           <h3 className="text-xs font-bold uppercase tracking-[0.1em] text-espresso">
             Price Range
           </h3>
-          <span className="text-xs font-bold text-primary tabular-nums">
+          <span className="text-xs font-bold text-price tabular-nums">
             {formatINR(MIN_PRICE)} – {formatINR(maxPrice)}
           </span>
         </div>
@@ -561,7 +561,7 @@ export function ListingPage({ mode }: ListingPageProps) {
         >
           <div
             onClick={() => setMobileFilterOpen(false)}
-            className="fixed inset-0 bg-espresso/45 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-black/45 backdrop-blur-[1px]"
             aria-hidden="true"
           />
           <div className="relative z-10 bg-card rounded-t-[12px] border-t border-border max-h-[85vh] flex flex-col shadow-[var(--shadow-dropdown)]">

@@ -240,7 +240,7 @@ export function AdminOrdersPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-cream/80 border-b border-border text-[11px] uppercase tracking-wider text-muted">
+                <tr className="bg-beige border-b border-border text-[11px] uppercase tracking-wider text-muted">
                   <th className="py-3 px-4 font-bold">Order ID</th>
                   <th className="py-3 px-4 font-bold">Date</th>
                   <th className="py-3 px-4 font-bold">Customer</th>
@@ -253,7 +253,7 @@ export function AdminOrdersPage() {
               </thead>
               <tbody className="divide-y divide-border/60">
                 {orders.map((ord) => (
-                  <tr key={ord.id} className="hover:bg-cream/40 transition-colors">
+                  <tr key={ord.id} className="hover:bg-surface-soft transition-colors">
                     <td className="py-3 px-4 font-bold text-espresso">{ord.order_code}</td>
                     <td className="py-3 px-4 text-muted whitespace-nowrap">
                       {new Date(ord.created_at).toLocaleDateString('en-IN', {
@@ -269,7 +269,7 @@ export function AdminOrdersPage() {
                     <td className="py-3 px-4 text-muted">
                       {ord.city}, {ord.state}
                     </td>
-                    <td className="py-3 px-4 font-bold text-espresso tabular-nums">
+                    <td className="py-3 px-4 font-bold text-price tabular-nums">
                       {formatINR(ord.total)}
                     </td>
                     <td className="py-3 px-4">
@@ -348,12 +348,12 @@ export function AdminOrdersPage() {
               </div>
             ) : (
               <>
-                <div className="sticky top-0 z-10 bg-admin-sidebar text-cream px-6 py-4 flex items-center justify-between gap-3">
+                <div className="sticky top-0 z-10 bg-admin-sidebar text-white px-6 py-4 flex items-center justify-between gap-3">
                   <div>
                     <h2 id="order-detail-heading" className="font-serif text-2xl font-medium">
                       Order {selectedOrder.order_code}
                     </h2>
-                    <p className="text-xs text-cream/70">
+                    <p className="text-xs text-[#BDBDBD]">
                       Placed on {new Date(selectedOrder.created_at).toLocaleString('en-IN')}
                     </p>
                   </div>
@@ -361,7 +361,7 @@ export function AdminOrdersPage() {
                     type="button"
                     onClick={() => setSelectedOrder(null)}
                     aria-label="Close order details"
-                    className="p-2 text-cream/70 hover:text-cream"
+                    className="p-2 text-[#BDBDBD] hover:text-white"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -447,7 +447,7 @@ export function AdminOrdersPage() {
                               SKU: {item.sku_snapshot} · Size: {item.size} · Qty: {item.qty}
                             </p>
                           </div>
-                          <span className="text-xs font-bold text-espresso tabular-nums shrink-0">
+                          <span className="text-xs font-bold text-price tabular-nums shrink-0">
                             {formatINR(item.unit_price * item.qty)}
                           </span>
                         </li>
@@ -455,10 +455,10 @@ export function AdminOrdersPage() {
                     </ul>
 
                     {/* Totals */}
-                    <div className="bg-cream/60 border border-border rounded-[6px] p-3.5 text-xs space-y-1.5">
+                    <div className="bg-surface-soft border border-border rounded-[6px] p-3.5 text-xs space-y-1.5">
                       <div className="flex justify-between text-muted">
                         <span>Subtotal</span>
-                        <span className="tabular-nums">{formatINR(selectedOrder.subtotal)}</span>
+                        <span className="font-bold text-price tabular-nums">{formatINR(selectedOrder.subtotal)}</span>
                       </div>
                       {selectedOrder.discount > 0 && (
                         <div className="flex justify-between text-success">
@@ -470,13 +470,13 @@ export function AdminOrdersPage() {
                       )}
                       <div className="flex justify-between text-muted">
                         <span>Shipping ({selectedOrder.state})</span>
-                        <span className="tabular-nums">
+                        <span className={selectedOrder.shipping === 0 ? 'text-success font-bold tabular-nums' : 'text-price font-bold tabular-nums'}>
                           {selectedOrder.shipping === 0 ? 'Free' : formatINR(selectedOrder.shipping)}
                         </span>
                       </div>
                       <div className="pt-2 border-t border-border flex justify-between text-sm font-bold text-espresso">
                         <span>Total (UPI Only)</span>
-                        <span className="tabular-nums">{formatINR(selectedOrder.total)}</span>
+                        <span className="text-price tabular-nums">{formatINR(selectedOrder.total)}</span>
                       </div>
                     </div>
                   </div>

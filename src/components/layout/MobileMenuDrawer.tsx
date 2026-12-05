@@ -61,7 +61,7 @@ export function MobileMenuDrawer({ isOpen, onClose }: MobileMenuDrawerProps) {
       {/* Backdrop */}
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-espresso/45 backdrop-blur-[1px]"
+        className="fixed inset-0 bg-black/45 backdrop-blur-[1px]"
         aria-hidden="true"
       />
 
@@ -73,7 +73,7 @@ export function MobileMenuDrawer({ isOpen, onClose }: MobileMenuDrawerProps) {
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 right-0 w-40 h-40 text-gold/18"
+          className="pointer-events-none absolute bottom-0 right-0 w-40 h-40 text-black/[0.06]"
         >
           <path
             d="M180 180C150 140 120 110 78 96C106 118 128 148 142 180H180Z"

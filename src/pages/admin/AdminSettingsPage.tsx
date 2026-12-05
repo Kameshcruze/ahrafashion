@@ -647,8 +647,8 @@ export function AdminSettingsPage() {
                 role="status"
                 className={`p-3 rounded-[4px] border text-xs font-bold break-words ${
                   diagResults.some((r) => r.status === 'fail')
-                    ? 'bg-error/10 border-error/30 text-error'
-                    : 'bg-success/10 border-success/30 text-success'
+                    ? 'bg-error-bg border-error/25 text-error'
+                    : 'bg-beige border-border-strong text-[#333333]'
                 }`}
               >
                 {diagSummary}
@@ -658,7 +658,7 @@ export function AdminSettingsPage() {
             {diagResults.length > 0 && (
               <div className="overflow-x-auto border border-border rounded-[4px]">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-cream/80 text-muted uppercase tracking-wider text-[10px]">
+                  <thead className="bg-beige text-muted uppercase tracking-wider text-[10px]">
                     <tr>
                       <th className="py-2 px-3">Stage</th>
                       <th className="py-2 px-3">Result</th>
@@ -730,7 +730,7 @@ export function AdminSettingsPage() {
                   className={`w-full text-left px-3.5 py-2.5 rounded-[4px] text-xs font-bold transition-colors ${
                     active
                       ? 'bg-primary text-cream'
-                      : 'text-espresso hover:bg-cream'
+                      : 'text-espresso hover:bg-beige'
                   }`}
                 >
                   {item.defaultTitle}

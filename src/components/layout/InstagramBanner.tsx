@@ -5,7 +5,7 @@ export function InstagramBanner() {
   return (
     <section
       aria-label="Follow Ahra Fashion on Instagram"
-      className="relative overflow-hidden bg-beige/75 border-t border-border"
+      className="relative overflow-hidden bg-beige border-t border-border"
     >
       {/* Subtle botanical floral accents left & right */}
       <svg
@@ -13,7 +13,7 @@ export function InstagramBanner() {
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
-        className="pointer-events-none hidden sm:block absolute left-0 bottom-0 w-36 h-28 text-gold/20"
+        className="pointer-events-none hidden sm:block absolute left-0 bottom-0 w-36 h-28 text-black/[0.06]"
       >
         <path
           d="M0 120C28 96 54 78 96 72C66 88 44 102 24 120H0Z"
@@ -30,7 +30,7 @@ export function InstagramBanner() {
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
-        className="pointer-events-none hidden sm:block absolute right-0 bottom-0 w-36 h-28 text-gold/20 -scale-x-100"
+        className="pointer-events-none hidden sm:block absolute right-0 bottom-0 w-36 h-28 text-black/[0.06] -scale-x-100"
       >
         <path
           d="M0 120C28 96 54 78 96 72C66 88 44 102 24 120H0Z"
@@ -68,7 +68,7 @@ export function InstagramBanner() {
           href={BRAND_CONTACT.instagramUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 px-6 py-2.5 bg-card border border-gold text-espresso text-sm font-bold rounded-[4px] hover:bg-primary hover:text-cream hover:border-primary transition-colors whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-2 px-6 py-2.5 bg-white border border-gold text-primary text-sm font-bold rounded-[4px] hover:bg-primary hover:text-white hover:border-primary transition-colors whitespace-nowrap shrink-0"
         >
           <span>Follow Now</span>
           <ArrowRight className="w-4 h-4" aria-hidden="true" />

@@ -82,7 +82,7 @@ export function WishlistPage() {
                         {item.name}
                       </Link>
                       <div className="mt-1.5 flex items-baseline gap-2 tabular-nums">
-                        <span className="text-sm font-bold text-primary">
+                        <span className="text-sm font-bold text-price">
                           {formatINR(displayPrice)}
                         </span>
                         {item.salePrice !== null && item.salePrice < item.price && (

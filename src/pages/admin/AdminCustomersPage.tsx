@@ -115,7 +115,7 @@ export function AdminCustomersPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-cream/80 border-b border-border text-[11px] uppercase tracking-wider text-muted">
+                    <tr className="bg-beige border-b border-border text-[11px] uppercase tracking-wider text-muted">
                       <th className="py-3 px-4 font-bold">Customer</th>
                       <th className="py-3 px-4 font-bold">Mobile</th>
                       <th className="py-3 px-4 font-bold">Location</th>
@@ -126,7 +126,7 @@ export function AdminCustomersPage() {
                   </thead>
                   <tbody className="divide-y divide-border/60">
                     {customers.map((c) => (
-                      <tr key={c.phone} className="hover:bg-cream/40">
+                      <tr key={c.phone} className="hover:bg-surface-soft">
                         <td className="py-3 px-4">
                           <p className="font-bold text-espresso">{c.customer_name}</p>
                           <p className="text-[11px] text-muted">{c.email}</p>
@@ -148,7 +148,7 @@ export function AdminCustomersPage() {
                         <td className="py-3 px-4 font-bold text-espresso tabular-nums">
                           {c.orders_count}
                         </td>
-                        <td className="py-3 px-4 font-bold text-espresso tabular-nums">
+                        <td className="py-3 px-4 font-bold text-price tabular-nums">
                           {formatINR(c.total_spent)}
                         </td>
                         <td className="py-3 px-4 text-muted whitespace-nowrap">
@@ -195,7 +195,7 @@ export function AdminCustomersPage() {
                     {new Date(m.created_at).toLocaleString('en-IN')}
                   </span>
                 </div>
-                <p className="text-xs sm:text-sm text-espresso/90 leading-relaxed bg-cream/60 p-3.5 rounded-[4px] border border-border/60">
+                <p className="text-xs sm:text-sm text-espresso/90 leading-relaxed bg-surface-soft p-3.5 rounded-[4px] border border-border/60">
                   {m.message}
                 </p>
               </article>

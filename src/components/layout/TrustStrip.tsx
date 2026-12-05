@@ -37,8 +37,8 @@ export function TrustStrip({ className = '' }: TrustStripProps) {
               key={title}
               className="flex flex-col items-center text-center px-3 sm:px-5"
             >
-              <div className="w-10 h-10 rounded-full bg-cream border border-border/90 flex items-center justify-center mb-2.5 text-primary">
-                <Icon className="w-5 h-5 text-gold-dark" strokeWidth={1.6} aria-hidden="true" />
+              <div className="w-10 h-10 rounded-full bg-beige border border-border flex items-center justify-center mb-2.5 text-gold">
+                <Icon className="w-5 h-5 text-gold" strokeWidth={1.6} aria-hidden="true" />
               </div>
               <p className="text-xs sm:text-[13px] font-bold text-espresso leading-snug max-w-[230px]">
                 {title}

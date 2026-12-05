@@ -342,9 +342,9 @@ export function ImageUploader({
               key={task.id}
               className={`bg-card border rounded-[4px] p-3 text-xs space-y-1.5 ${
                 task.status === 'error'
-                  ? 'border-error/40 bg-error/5'
+                  ? 'border-error/30 bg-error-bg'
                   : task.status === 'success'
-                    ? 'border-success/40 bg-success/5'
+                    ? 'border-border-strong bg-beige'
                     : 'border-border'
               }`}
             >

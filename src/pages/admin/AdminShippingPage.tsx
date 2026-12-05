@@ -356,7 +356,7 @@ export function AdminShippingPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-cream/80 border-b border-border text-[11px] uppercase tracking-wider text-muted">
+                    <tr className="bg-beige border-b border-border text-[11px] uppercase tracking-wider text-muted">
                       <th className="py-3 px-4 font-bold">Zone Name</th>
                       <th className="py-3 px-3 font-bold">States</th>
                       <th className="py-3 px-3 font-bold">Charge</th>
@@ -366,7 +366,7 @@ export function AdminShippingPage() {
                   </thead>
                   <tbody className="divide-y divide-border/60">
                     {zones.map((z) => (
-                      <tr key={z.id} className="hover:bg-cream/40">
+                      <tr key={z.id} className="hover:bg-surface-soft">
                         <td className="py-3.5 px-4 font-bold text-espresso">{z.name}</td>
                         <td className="py-3.5 px-3 text-muted">
                           {z.states.includes('*') ? 'All Other Indian States (*)' : z.states.join(', ')}
@@ -375,7 +375,7 @@ export function AdminShippingPage() {
                           {z.charge === 0 ? (
                             <span className="text-success">FREE (₹0)</span>
                           ) : (
-                            formatINR(z.charge)
+                            <span className="text-price">{formatINR(z.charge)}</span>
                           )}
                         </td>
                         <td className="py-3.5 px-3 text-muted">
@@ -474,7 +474,7 @@ export function AdminShippingPage() {
 
       {tab === 'cod' && (
         <div className="max-w-xl bg-card border border-border rounded-[6px] p-6 shadow-[var(--shadow-card)] space-y-4">
-          <div className="p-4 rounded-[6px] bg-success/10 border border-success/30 flex items-start gap-3">
+          <div className="p-4 rounded-[6px] bg-beige border border-border-strong flex items-start gap-3">
             <ShieldCheck className="w-5 h-5 text-success shrink-0 mt-0.5" aria-hidden="true" />
             <div>
               <p className="text-sm font-bold text-espresso">UPI Payments: Enabled (Active)</p>
@@ -484,7 +484,7 @@ export function AdminShippingPage() {
             </div>
           </div>
 
-          <div className="p-4 rounded-[6px] bg-error/8 border border-error/30 flex items-start justify-between gap-4">
+          <div className="p-4 rounded-[6px] bg-error-bg border border-error/25 flex items-start justify-between gap-4">
             <div className="flex items-start gap-3">
               <Ban className="w-5 h-5 text-error shrink-0 mt-0.5" aria-hidden="true" />
               <div>

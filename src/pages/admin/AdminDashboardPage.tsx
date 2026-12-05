@@ -128,7 +128,8 @@ export function AdminDashboardPage() {
       delta: `${periodDelta.ordersPct >= 0 ? '+' : ''}${periodDelta.ordersPct}% vs last 30 days`,
       sub: `${stats?.pending_orders ?? 0} pending / in progress`,
       icon: ShoppingBag,
-      accent: 'text-gold-dark bg-gold/15',
+      accent: 'text-gold bg-beige',
+      isMoney: false,
       to: '/admin/orders',
     },
     {
@@ -137,7 +138,8 @@ export function AdminDashboardPage() {
       delta: `${periodDelta.revenuePct >= 0 ? '+' : ''}${periodDelta.revenuePct}% vs last 30 days`,
       sub: 'Verified UPI payments',
       icon: IndianRupee,
-      accent: 'text-success bg-success/12',
+      accent: 'text-gold bg-beige',
+      isMoney: true,
       to: '/admin/payments',
     },
     {
@@ -146,7 +148,8 @@ export function AdminDashboardPage() {
       delta: `+${periodDelta.productsPct}% vs last 30 days`,
       sub: `${stats?.low_stock_products?.length ?? 0} low-stock alerts`,
       icon: Package,
-      accent: 'text-primary bg-beige',
+      accent: 'text-gold bg-beige',
+      isMoney: false,
       to: '/admin/products',
     },
     {
@@ -155,7 +158,8 @@ export function AdminDashboardPage() {
       delta: `${periodDelta.customersPct >= 0 ? '+' : ''}${periodDelta.customersPct}% vs last 30 days`,
       sub: 'Unique phone buyers',
       icon: Users,
-      accent: 'text-plum bg-plum/10',
+      accent: 'text-gold bg-beige',
+      isMoney: false,
       to: '/admin/customers',
     },
   ];
@@ -176,14 +180,14 @@ export function AdminDashboardPage() {
         <div className="flex items-center gap-2.5">
           <Link
             to="/admin/products/new"
-            className="px-4 py-2.5 bg-primary text-cream rounded-[4px] text-xs font-bold uppercase tracking-[0.1em] hover:bg-chocolate inline-flex items-center gap-1.5"
+            className="px-4 py-2.5 bg-primary text-white rounded-[4px] text-xs font-bold uppercase tracking-[0.1em] hover:bg-gold inline-flex items-center gap-1.5"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>Add Product</span>
           </Link>
           <Link
             to="/admin/orders"
-            className="px-4 py-2.5 bg-card border border-border text-espresso rounded-[4px] text-xs font-bold uppercase tracking-[0.1em] hover:border-gold"
+            className="px-4 py-2.5 bg-white border border-gold text-primary rounded-[4px] text-xs font-bold uppercase tracking-[0.1em] hover:bg-primary hover:text-white transition-colors"
           >
             View Orders
           </Link>
@@ -205,7 +209,11 @@ export function AdminDashboardPage() {
                   <p className="text-xs font-bold uppercase tracking-[0.08em] text-muted">
                     {kpi.label}
                   </p>
-                  <p className="mt-2 font-serif text-3xl font-semibold text-espresso tabular-nums">
+                  <p
+                    className={`mt-2 font-serif text-3xl font-semibold tabular-nums ${
+                      kpi.isMoney ? 'text-price' : 'text-primary'
+                    }`}
+                  >
                     {kpi.value}
                   </p>
                 </div>
@@ -292,7 +300,7 @@ export function AdminDashboardPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-cream/70 border-b border-border text-[11px] uppercase tracking-wider text-muted">
+                  <tr className="bg-beige border-b border-border text-[11px] uppercase tracking-wider text-muted">
                     <th className="py-3 px-4 font-bold">Order ID</th>
                     <th className="py-3 px-4 font-bold">Customer</th>
                     <th className="py-3 px-4 font-bold">Items</th>
@@ -303,18 +311,18 @@ export function AdminDashboardPage() {
                 </thead>
                 <tbody className="divide-y divide-border/60">
                   {stats.recent_orders.map((ord) => (
-                    <tr key={ord.id} className="hover:bg-cream/40 transition-colors">
+                    <tr key={ord.id} className="hover:bg-surface-soft transition-colors">
                       <td className="py-3 px-4 font-bold text-espresso">
                         <Link
                           to={`/admin/orders?order=${ord.order_code}`}
-                          className="hover:text-gold-dark underline decoration-gold/40"
+                          className="hover:text-gold-dark underline decoration-border-strong"
                         >
                           {ord.order_code}
                         </Link>
                       </td>
                       <td className="py-3 px-4 text-espresso">{ord.customer_name}</td>
                       <td className="py-3 px-4 text-muted tabular-nums">{ord.item_count}</td>
-                      <td className="py-3 px-4 font-bold text-espresso tabular-nums">
+                      <td className="py-3 px-4 font-bold text-price tabular-nums">
                         {formatINR(ord.total)}
                       </td>
                       <td className="py-3 px-4">
@@ -368,7 +376,7 @@ export function AdminDashboardPage() {
                         <p className="text-[11px] text-muted">{item.sku}</p>
                       </div>
                     </div>
-                    <span className="px-2 py-0.5 rounded-[4px] text-[11px] font-bold bg-error/12 text-error border border-error/25 shrink-0 tabular-nums">
+                    <span className="px-2 py-0.5 rounded-[4px] text-[11px] font-bold bg-error-bg text-error border border-error/25 shrink-0 tabular-nums">
                       {item.stock} left
                     </span>
                   </li>
@@ -383,56 +391,56 @@ export function AdminDashboardPage() {
             <div className="grid grid-cols-2 gap-2.5">
               <Link
                 to="/admin/products/new"
-                className="p-3 rounded-[6px] bg-cream border border-border hover:border-gold transition-colors flex flex-col gap-1.5"
+                className="p-3 rounded-[6px] bg-surface-soft border border-border hover:border-gold transition-colors flex flex-col gap-1.5"
               >
-                <Plus className="w-4 h-4 text-gold-dark" aria-hidden="true" />
+                <Plus className="w-4 h-4 text-gold" aria-hidden="true" />
                 <span className="text-xs font-bold text-espresso">Add Product</span>
               </Link>
               <Link
                 to="/admin/orders"
-                className="p-3 rounded-[6px] bg-cream border border-border hover:border-gold transition-colors flex flex-col gap-1.5"
+                className="p-3 rounded-[6px] bg-surface-soft border border-border hover:border-gold transition-colors flex flex-col gap-1.5"
               >
-                <ShoppingBag className="w-4 h-4 text-gold-dark" aria-hidden="true" />
+                <ShoppingBag className="w-4 h-4 text-gold" aria-hidden="true" />
                 <span className="text-xs font-bold text-espresso">View Orders</span>
               </Link>
               <Link
                 to="/admin/discounts"
-                className="p-3 rounded-[6px] bg-cream border border-border hover:border-gold transition-colors flex flex-col gap-1.5"
+                className="p-3 rounded-[6px] bg-surface-soft border border-border hover:border-gold transition-colors flex flex-col gap-1.5"
               >
-                <Tag className="w-4 h-4 text-gold-dark" aria-hidden="true" />
+                <Tag className="w-4 h-4 text-gold" aria-hidden="true" />
                 <span className="text-xs font-bold text-espresso">Manage Offers</span>
               </Link>
               <Link
                 to="/admin/inventory"
-                className="p-3 rounded-[6px] bg-cream border border-border hover:border-gold transition-colors flex flex-col gap-1.5"
+                className="p-3 rounded-[6px] bg-surface-soft border border-border hover:border-gold transition-colors flex flex-col gap-1.5"
               >
-                <Boxes className="w-4 h-4 text-gold-dark" aria-hidden="true" />
+                <Boxes className="w-4 h-4 text-gold" aria-hidden="true" />
                 <span className="text-xs font-bold text-espresso">Update Stock</span>
               </Link>
             </div>
           </section>
 
-          {/* Luxury Brand Image Card */}
-          <section className="rounded-[6px] overflow-hidden border border-gold/40 bg-admin-sidebar text-cream shadow-[var(--shadow-card)]">
-            <div className="h-36 relative overflow-hidden bg-gradient-to-br from-plum via-chocolate to-admin-sidebar p-5 flex flex-col justify-between">
+          {/* Monochrome Brand Image Card */}
+          <section className="rounded-[6px] overflow-hidden border border-white/15 bg-admin-sidebar text-white shadow-[var(--shadow-card)]">
+            <div className="h-36 relative overflow-hidden bg-gradient-to-br from-[#0D0D0D] via-[#1A1A1A] to-[#2B2B2B] p-5 flex flex-col justify-between">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.18em] text-gold-light">
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#E0E0E0]">
                   <Sparkles className="w-3 h-3" aria-hidden="true" />
                   <span>AHRA Atelier · Tamil Nadu</span>
                 </span>
               </div>
               <div>
-                <p className="font-serif text-xl font-medium text-cream leading-snug">
+                <p className="font-serif text-xl font-medium text-white leading-snug">
                   Festive Elegance &amp; Royal Jewels
                 </p>
-                <p className="text-[11px] text-cream/70 mt-1">
+                <p className="text-[11px] text-[#BDBDBD] mt-1">
                   Handpicked silhouettes &amp; heritage bridal jewellery
                 </p>
               </div>
             </div>
-            <div className="px-5 py-3 flex items-center justify-between text-[11px] text-cream/75 border-t border-white/10">
+            <div className="px-5 py-3 flex items-center justify-between text-[11px] text-[#E0E0E0] border-t border-white/10">
               <span>UPI Only · Pan-India Dispatch</span>
-              <Link to="/admin/settings" className="text-gold-light font-bold hover:underline">
+              <Link to="/admin/settings" className="text-white font-bold hover:underline">
                 Edit Banners →
               </Link>
             </div>

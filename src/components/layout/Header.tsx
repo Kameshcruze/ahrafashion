@@ -51,7 +51,7 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-card/95 backdrop-blur-sm border-b border-border shadow-[0_1px_12px_rgba(43,29,22,0.04)]">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-border shadow-[0_1px_12px_rgba(0,0,0,0.08)]">
         <div className="max-w-[1280px] mx-auto px-3 sm:px-6 lg:px-8 h-16 lg:h-[78px] flex items-center justify-between gap-4">
           {/* Mobile: Hamburger */}
           <div className="flex items-center lg:hidden">
@@ -98,8 +98,8 @@ export function Header() {
                     to={item.to}
                     className={`relative py-2 text-[14px] tracking-[0.02em] transition-colors whitespace-nowrap shrink-0 ${
                       active
-                        ? 'text-espresso font-bold'
-                        : 'text-espresso/85 hover:text-gold-dark font-normal'
+                        ? 'text-primary font-bold'
+                        : 'text-muted hover:text-primary font-normal'
                     }`}
                   >
                     {item.label}
@@ -125,8 +125,8 @@ export function Header() {
                       to={item.to}
                       className={`relative py-2 text-[14px] tracking-[0.02em] transition-colors whitespace-nowrap shrink-0 ${
                         active
-                          ? 'text-espresso font-bold'
-                          : 'text-espresso/85 hover:text-gold-dark font-normal'
+                          ? 'text-primary font-bold'
+                          : 'text-muted hover:text-primary font-normal'
                       }`}
                     >
                       {item.label}
@@ -142,11 +142,11 @@ export function Header() {
                       onClick={() => setOpenDropdown(isExpanded ? null : item.label)}
                       aria-label={`Toggle ${item.label} menu`}
                       aria-expanded={isExpanded}
-                      className="p-1 text-espresso/75 hover:text-gold-dark transition-colors rounded-[4px]"
+                      className="p-1 text-muted hover:text-primary transition-colors rounded-[4px]"
                     >
                       <ChevronDown
                         className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                          isExpanded ? 'rotate-180 text-gold-dark' : ''
+                          isExpanded ? 'rotate-180 text-primary' : ''
                         }`}
                         aria-hidden="true"
                       />
@@ -166,8 +166,8 @@ export function Header() {
                               onClick={() => setOpenDropdown(null)}
                               className={`block px-4 py-2.5 transition-colors ${
                                 subActive
-                                  ? 'bg-beige/70 text-primary'
-                                  : 'hover:bg-cream text-espresso'
+                                  ? 'bg-beige text-primary'
+                                  : 'hover:bg-beige text-espresso'
                               }`}
                             >
                               <span className="block text-sm font-bold leading-snug">
@@ -212,12 +212,12 @@ export function Header() {
             <Link
               to="/wishlist"
               aria-label={`Wishlist (${wishlistCount} items)`}
-              className="relative w-10 h-10 sm:w-11 sm:h-11 inline-flex items-center justify-center text-espresso hover:text-gold-dark transition-colors rounded-[4px]"
+              className="relative w-10 h-10 sm:w-11 sm:h-11 inline-flex items-center justify-center text-primary hover:text-gold transition-colors rounded-[4px]"
             >
               <Heart className="w-[19px] h-[19px]" strokeWidth={1.7} />
               <span
                 data-testid="wishlist-count"
-                className="absolute top-1.5 right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-chocolate text-cream text-[10px] font-bold inline-flex items-center justify-center leading-none tabular-nums"
+                className="absolute top-1.5 right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-gold text-white text-[10px] font-bold inline-flex items-center justify-center leading-none tabular-nums"
               >
                 {wishlistCount}
               </span>
@@ -226,12 +226,12 @@ export function Header() {
             <Link
               to="/cart"
               aria-label={`Shopping Cart (${cartCount} items)`}
-              className="relative w-10 h-10 sm:w-11 sm:h-11 inline-flex items-center justify-center text-espresso hover:text-gold-dark transition-colors rounded-[4px]"
+              className="relative w-10 h-10 sm:w-11 sm:h-11 inline-flex items-center justify-center text-primary hover:text-gold transition-colors rounded-[4px]"
             >
               <ShoppingBag className="w-[19px] h-[19px]" strokeWidth={1.7} />
               <span
                 data-testid="cart-count"
-                className="absolute top-1.5 right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-chocolate text-cream text-[10px] font-bold inline-flex items-center justify-center leading-none tabular-nums"
+                className="absolute top-1.5 right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-gold text-white text-[10px] font-bold inline-flex items-center justify-center leading-none tabular-nums"
               >
                 {cartCount}
               </span>

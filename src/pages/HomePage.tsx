@@ -132,7 +132,7 @@ export function HomePage() {
   const activeSlide = slides[currentSlide];
 
   return (
-    <div className="bg-cream">
+    <div className="bg-white">
       {/* 1. AUTO-PLAYING HERO CAROUSEL */}
       {loading ? (
         <BannerSkeleton />
@@ -145,30 +145,30 @@ export function HomePage() {
             onMouseLeave={() => setCarouselPaused(false)}
             onFocus={() => setCarouselPaused(true)}
             onBlur={() => setCarouselPaused(false)}
-            className="relative overflow-hidden bg-gradient-to-r from-beige via-cream to-beige/90 border-b border-border"
+            className="relative overflow-hidden bg-gradient-to-br from-[#FFFFFF] to-[#F4F4F4] border-b border-border"
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_45%,rgba(90,45,58,0.12),transparent_52%),radial-gradient(circle_at_15%_25%,rgba(184,137,59,0.12),transparent_48%)]"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_45%,rgba(255,255,255,0.9),transparent_55%),radial-gradient(circle_at_15%_25%,rgba(244,244,244,0.6),transparent_50%)]"
             />
 
             <div className="relative z-10 max-w-[1280px] mx-auto px-4 sm:px-8 lg:px-14 py-12 sm:py-16 lg:py-20">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
                 {/* Left Editorial Copy */}
                 <div className="lg:col-span-6 space-y-4 sm:space-y-5 text-center lg:text-left">
-                  <p className="font-sans text-xs font-bold tracking-[0.26em] uppercase text-gold-dark">
+                  <p className="font-sans text-xs font-bold tracking-[0.26em] uppercase text-primary">
                     {activeSlide.eyebrow}
                   </p>
-                  <h1 className="font-serif italic text-[42px] sm:text-[54px] lg:text-[64px] font-medium text-espresso leading-[1.05]">
+                  <h1 className="font-serif italic text-[42px] sm:text-[54px] lg:text-[64px] font-medium text-primary leading-[1.05]">
                     {activeSlide.title}
                   </h1>
-                  <p className="font-serif text-lg sm:text-2xl text-espresso/85 leading-relaxed max-w-lg mx-auto lg:mx-0">
+                  <p className="font-serif text-lg sm:text-2xl text-muted leading-relaxed max-w-lg mx-auto lg:mx-0">
                     {activeSlide.subtitle}
                   </p>
                   <div className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-3">
                     <Link
                       to={activeSlide.buttonLink}
-                      className="inline-flex items-center gap-2.5 px-7 py-3 bg-card/90 border border-gold text-espresso text-sm font-bold rounded-[4px] hover:bg-primary hover:text-cream hover:border-primary transition-colors shadow-[var(--shadow-card)] whitespace-nowrap"
+                      className="inline-flex items-center gap-2.5 px-7 py-3 bg-white border border-gold text-primary text-sm font-bold rounded-[4px] hover:bg-primary hover:text-white hover:border-primary transition-colors shadow-[var(--shadow-card)] whitespace-nowrap"
                     >
                       <span>{activeSlide.buttonText}</span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -178,7 +178,7 @@ export function HomePage() {
 
                 {/* Right Slide Media */}
                 <div className="lg:col-span-6">
-                  <div className="relative aspect-[16/10] sm:aspect-[16/9] lg:aspect-[5/4] rounded-[6px] overflow-hidden border border-gold/35 shadow-[var(--shadow-soft)] bg-card">
+                  <div className="relative aspect-[16/10] sm:aspect-[16/9] lg:aspect-[5/4] rounded-[6px] overflow-hidden border border-border shadow-[var(--shadow-soft)] bg-white">
                     <StorageImage
                       storagePath={activeSlide.mediaPath}
                       alt={activeSlide.title}
@@ -186,9 +186,9 @@ export function HomePage() {
                       loading="eager"
                       className="w-full h-full object-cover"
                     />
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-chocolate/90 via-chocolate/55 to-transparent px-6 pt-10 pb-5 text-cream">
-                      <p className="font-serif italic text-xl text-cream">{activeSlide.title}</p>
-                      <p className="text-xs text-cream/90 mt-0.5 line-clamp-1">
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-6 pt-10 pb-5 text-white">
+                      <p className="font-serif italic text-xl text-white">{activeSlide.title}</p>
+                      <p className="text-xs text-[#E0E0E0] mt-0.5 line-clamp-1">
                         {activeSlide.subtitle}
                       </p>
                     </div>
@@ -211,8 +211,8 @@ export function HomePage() {
                         onClick={() => setCurrentSlide(index)}
                         className={`h-2.5 rounded-full transition-all ${
                           isCurrent
-                            ? 'w-7 bg-gold-dark'
-                            : 'w-2.5 bg-gold/40 hover:bg-gold/75'
+                            ? 'w-7 bg-gold'
+                            : 'w-2.5 bg-border-strong hover:bg-muted-light'
                         }`}
                       />
                     );
@@ -228,7 +228,7 @@ export function HomePage() {
                   type="button"
                   onClick={goToPrevSlide}
                   aria-label="Previous hero slide"
-                  className="hidden sm:inline-flex absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-card/85 border border-gold/50 text-espresso hover:bg-primary hover:text-cream hover:border-primary items-center justify-center transition-colors shadow-xs"
+                  className="hidden sm:inline-flex absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white border border-border text-primary hover:bg-primary hover:text-white hover:border-primary items-center justify-center transition-colors shadow-xs"
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </button>
@@ -236,7 +236,7 @@ export function HomePage() {
                   type="button"
                   onClick={goToNextSlide}
                   aria-label="Next hero slide"
-                  className="hidden sm:inline-flex absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-card/85 border border-gold/50 text-espresso hover:bg-primary hover:text-cream hover:border-primary items-center justify-center transition-colors shadow-xs"
+                  className="hidden sm:inline-flex absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white border border-border text-primary hover:bg-primary hover:text-white hover:border-primary items-center justify-center transition-colors shadow-xs"
                 >
                   <ChevronRight className="w-5 h-5" />
                 </button>
@@ -287,27 +287,27 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 4. PLUM "TIMELESS JEWELLERY FOR EVERY LOOK" BANNER */}
+      {/* 4. BLACK "TIMELESS JEWELLERY FOR EVERY LOOK" BANNER */}
       <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pb-14 sm:pb-16">
-        <div className="relative overflow-hidden rounded-[6px] bg-plum text-cream border border-gold/30 shadow-[var(--shadow-soft)] px-6 sm:px-12 py-12 sm:py-16 text-center">
+        <div className="relative overflow-hidden rounded-[6px] bg-gradient-to-r from-[#0D0D0D] to-[#1A1A1A] text-white border border-white/10 shadow-[var(--shadow-soft)] px-6 sm:px-12 py-12 sm:py-16 text-center">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_50%,rgba(212,175,90,0.22),transparent_40%),radial-gradient(circle_at_88%_50%,rgba(212,175,90,0.22),transparent_40%)]"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_50%,rgba(255,255,255,0.12),transparent_40%),radial-gradient(circle_at_88%_50%,rgba(255,255,255,0.12),transparent_40%)]"
           />
           <div className="relative z-10 max-w-xl mx-auto space-y-3.5">
-            <p className="font-sans text-[11px] font-bold tracking-[0.28em] uppercase text-gold-light">
+            <p className="font-sans text-[11px] font-bold tracking-[0.28em] uppercase text-[#E0E0E0]">
               AHRA JEWELS
             </p>
-            <h2 className="font-serif italic text-[32px] sm:text-[42px] font-medium text-cream leading-[1.12]">
+            <h2 className="font-serif italic text-[32px] sm:text-[42px] font-medium text-white leading-[1.12]">
               {banner?.title ?? 'Timeless Jewellery for Every Look'}
             </h2>
-            <p className="text-sm sm:text-base text-cream/85 leading-relaxed">
+            <p className="text-sm sm:text-base text-[#F0F0F0] leading-relaxed">
               {banner?.subtitle ?? 'From elegant everyday pieces to statement occasion sets'}
             </p>
             <div className="pt-3">
               <Link
                 to={banner?.buttonLink ?? '/jewellery'}
-                className="inline-flex items-center gap-2 px-7 py-2.5 bg-chocolate/55 border border-gold-light text-cream text-sm font-bold rounded-[4px] hover:bg-gold hover:text-chocolate hover:border-gold transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-7 py-2.5 bg-transparent border border-[#E0E0E0] text-white text-sm font-bold rounded-[4px] hover:bg-white hover:text-[#0D0D0D] hover:border-white transition-colors whitespace-nowrap"
               >
                 <span>{banner?.buttonText ?? 'Shop Jewellery'}</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -337,8 +337,8 @@ export function HomePage() {
                 onClick={() => setActiveTab(tab)}
                 className={`px-5 py-1.5 text-sm rounded-[4px] transition-colors whitespace-nowrap ${
                   selected
-                    ? 'bg-gold-dark text-card font-bold shadow-xs'
-                    : 'text-espresso/85 hover:text-primary hover:bg-beige/80 font-normal'
+                    ? 'bg-primary text-white font-bold shadow-xs'
+                    : 'text-muted hover:text-primary hover:bg-beige font-normal'
                 }`}
               >
                 {tab}
@@ -408,8 +408,8 @@ export function HomePage() {
                       onClick={() => setNewArrivalPage(idx)}
                       className={`h-2 rounded-full transition-all ${
                         idx === newArrivalPage
-                          ? 'w-6 bg-gold-dark'
-                          : 'w-2 bg-gold/40 hover:bg-gold/75'
+                          ? 'w-6 bg-gold'
+                          : 'w-2 bg-border-strong hover:bg-muted-light'
                       }`}
                     />
                   ))}

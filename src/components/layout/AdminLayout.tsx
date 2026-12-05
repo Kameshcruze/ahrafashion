@@ -98,14 +98,14 @@ export function AdminLayout() {
     } gap-3 py-2.5 rounded-[6px] text-sm transition-all ${
       isActive
         ? 'bg-admin-gold-gradient text-admin-sidebar font-bold shadow-sm'
-        : 'text-cream/80 hover:text-cream hover:bg-white/5 font-normal'
+        : 'text-[#E0E0E0] hover:text-white hover:bg-white/10 font-normal'
     }`;
 
   const renderSidebar = (isMobileDrawer = false) => {
     const collapsed = !isMobileDrawer && sidebarCollapsed;
 
     return (
-      <div className="flex flex-col h-full bg-admin-sidebar text-cream">
+      <div className="flex flex-col h-full bg-admin-sidebar text-[#E0E0E0]">
         {/* Admin Brand Logo */}
         <div
           className={`pt-6 pb-5 flex items-center justify-center relative border-b border-white/10 ${
@@ -132,7 +132,7 @@ export function AdminLayout() {
               type="button"
               onClick={() => setMobileOpen(false)}
               aria-label="Close admin sidebar"
-              className="absolute right-3 top-4 p-2 text-cream/70 hover:text-cream"
+              className="absolute right-3 top-4 p-2 text-[#BDBDBD] hover:text-white"
             >
               <X className="w-5 h-5" />
             </button>
@@ -165,7 +165,7 @@ export function AdminLayout() {
               {!collapsed && <span>Orders</span>}
             </span>
             {!collapsed && pendingOrders.length > 0 && (
-              <span className="px-1.5 py-0.5 rounded-[4px] text-[10px] font-bold bg-gold/25 text-gold-light">
+              <span className="px-1.5 py-0.5 rounded-[4px] text-[10px] font-bold bg-white/15 text-white">
                 {pendingOrders.length}
               </span>
             )}
@@ -187,14 +187,14 @@ export function AdminLayout() {
                   type="button"
                   onClick={() => setProductsOpen((prev) => !prev)}
                   aria-expanded={productsOpen}
-                  className="w-full flex items-center justify-between gap-3 px-4 py-2.5 rounded-[6px] text-sm text-cream/85 hover:text-cream hover:bg-white/5 transition-colors"
+                  className="w-full flex items-center justify-between gap-3 px-4 py-2.5 rounded-[6px] text-sm text-[#E0E0E0] hover:text-white hover:bg-white/10 transition-colors"
                 >
                   <span className="flex items-center gap-3">
                     <Package className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>Products</span>
                   </span>
                   <ChevronDown
-                    className={`w-4 h-4 text-cream/60 transition-transform ${
+                    className={`w-4 h-4 text-[#BDBDBD] transition-transform ${
                       productsOpen ? 'rotate-180' : ''
                     }`}
                     aria-hidden="true"
@@ -212,8 +212,8 @@ export function AdminLayout() {
                           onClick={() => setMobileOpen(false)}
                           className={`block py-1.5 px-2.5 rounded-[4px] text-xs transition-colors ${
                             active
-                              ? 'text-gold-light font-bold bg-white/8'
-                              : 'text-cream/65 hover:text-cream'
+                              ? 'text-white font-bold bg-white/12'
+                              : 'text-[#BDBDBD] hover:text-white'
                           }`}
                         >
                           {sub.label}
@@ -306,7 +306,7 @@ export function AdminLayout() {
             title="View Storefront"
             className={`flex items-center ${
               collapsed ? 'justify-center px-2' : 'px-4'
-            } gap-3 py-2.5 rounded-[6px] text-sm text-cream/75 hover:text-gold-light hover:bg-white/5 transition-colors`}
+            } gap-3 py-2.5 rounded-[6px] text-sm text-[#E0E0E0] hover:text-white hover:bg-white/10 transition-colors`}
           >
             <Store className="w-4 h-4 shrink-0" aria-hidden="true" />
             {!collapsed && <span>View Storefront</span>}
@@ -318,7 +318,7 @@ export function AdminLayout() {
             title="Logout"
             className={`w-full flex items-center ${
               collapsed ? 'justify-center px-2' : 'px-4'
-            } gap-3 py-2.5 rounded-[6px] text-sm text-cream/75 hover:text-error hover:bg-white/5 transition-colors`}
+            } gap-3 py-2.5 rounded-[6px] text-sm text-[#E0E0E0] hover:text-white hover:bg-white/10 transition-colors`}
           >
             <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
             {!collapsed && <span>Logout</span>}
@@ -331,7 +331,7 @@ export function AdminLayout() {
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               className={`w-full flex items-center ${
                 collapsed ? 'justify-center px-2' : 'px-4'
-              } gap-2 py-2 rounded-[6px] text-xs text-cream/50 hover:text-cream hover:bg-white/5 transition-colors`}
+              } gap-2 py-2 rounded-[6px] text-xs text-[#BDBDBD] hover:text-white hover:bg-white/10 transition-colors`}
             >
               {collapsed ? (
                 <ChevronRight className="w-4 h-4" aria-hidden="true" />
@@ -351,7 +351,7 @@ export function AdminLayout() {
   const displayName = username ? username.charAt(0).toUpperCase() + username.slice(1) : 'Admin';
 
   return (
-    <div className="min-h-screen bg-cream text-espresso flex">
+    <div className="min-h-screen bg-surface-soft text-espresso flex">
       {/* Desktop Sidebar */}
       <aside
         className={`hidden lg:block shrink-0 border-r border-black/20 transition-all duration-200 ${
@@ -406,11 +406,11 @@ export function AdminLayout() {
                 }}
                 aria-label="Pending order notifications"
                 aria-expanded={bellOpen}
-                className="relative p-2 rounded-[6px] border border-border bg-cream/60 text-espresso hover:border-gold transition-colors"
+                className="relative p-2 rounded-[6px] border border-border bg-surface-soft text-espresso hover:border-gold transition-colors"
               >
                 <Bell className="w-4 h-4" aria-hidden="true" />
                 {pendingOrders.length > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-gold-dark text-cream text-[10px] font-bold flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-gold text-white text-[10px] font-bold flex items-center justify-center">
                     {pendingOrders.length}
                   </span>
                 )}
@@ -438,11 +438,11 @@ export function AdminLayout() {
                           <Link
                             to={`/admin/orders?order=${ord.order_code}`}
                             onClick={() => setBellOpen(false)}
-                            className="block px-4 py-3 hover:bg-cream/70 transition-colors"
+                            className="block px-4 py-3 hover:bg-surface-soft transition-colors"
                           >
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-xs font-bold text-espresso">{ord.order_code}</span>
-                              <span className="text-xs font-bold text-gold-dark tabular-nums">
+                              <span className="text-xs font-bold text-price tabular-nums">
                                 {formatINR(ord.total)}
                               </span>
                             </div>
@@ -459,7 +459,7 @@ export function AdminLayout() {
                     </ul>
                   )}
 
-                  <div className="px-4 py-2.5 bg-cream/60 border-t border-border text-center">
+                  <div className="px-4 py-2.5 bg-surface-soft border-t border-border text-center">
                     <Link
                       to="/admin/orders"
                       onClick={() => setBellOpen(false)}
@@ -482,9 +482,9 @@ export function AdminLayout() {
                 }}
                 aria-expanded={profileOpen}
                 aria-label="Admin profile menu"
-                className="flex items-center gap-2.5 pl-1.5 pr-2.5 py-1 rounded-[6px] border border-border bg-cream/60 hover:border-gold transition-colors"
+                className="flex items-center gap-2.5 pl-1.5 pr-2.5 py-1 rounded-[6px] border border-border bg-surface-soft hover:border-gold transition-colors"
               >
-                <div className="w-8 h-8 rounded-full bg-admin-gold-gradient text-admin-sidebar font-serif font-bold text-sm flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-full bg-gold text-white font-serif font-bold text-sm flex items-center justify-center shrink-0">
                   {displayName.charAt(0)}
                 </div>
                 <div className="hidden sm:block text-left">
@@ -507,7 +507,7 @@ export function AdminLayout() {
                       setProfileOpen(false);
                       setChangePwOpen(true);
                     }}
-                    className="w-full px-3.5 py-2 text-left text-xs font-bold text-espresso hover:bg-cream flex items-center gap-2"
+                    className="w-full px-3.5 py-2 text-left text-xs font-bold text-espresso hover:bg-beige flex items-center gap-2"
                   >
                     <KeyRound className="w-3.5 h-3.5 text-gold-dark" aria-hidden="true" />
                     <span>Change Password</span>
@@ -516,7 +516,7 @@ export function AdminLayout() {
                   <Link
                     to="/admin/settings"
                     onClick={() => setProfileOpen(false)}
-                    className="w-full px-3.5 py-2 text-left text-xs font-bold text-espresso hover:bg-cream flex items-center gap-2"
+                    className="w-full px-3.5 py-2 text-left text-xs font-bold text-espresso hover:bg-beige flex items-center gap-2"
                   >
                     <Settings className="w-3.5 h-3.5 text-gold-dark" aria-hidden="true" />
                     <span>Store Settings</span>
@@ -527,7 +527,7 @@ export function AdminLayout() {
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="w-full px-3.5 py-2 text-left text-xs font-bold text-error hover:bg-error/5 flex items-center gap-2"
+                    className="w-full px-3.5 py-2 text-left text-xs font-bold text-error hover:bg-error-bg flex items-center gap-2"
                   >
                     <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Logout</span>

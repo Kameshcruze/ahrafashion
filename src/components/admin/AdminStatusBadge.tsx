@@ -2,12 +2,12 @@ import type { OrderStatus, PaymentStatus } from '../../types/database';
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   const styles: Record<OrderStatus, string> = {
-    'Pending Payment': 'bg-beige text-gold-dark border border-gold/40',
-    Confirmed: 'bg-success/15 text-success border border-success/30',
-    Processing: 'bg-status-processing-bg text-status-processing-text border border-status-processing-text/20',
-    Shipped: 'bg-status-shipped-bg text-status-shipped-text border border-status-shipped-text/20',
-    Delivered: 'bg-success/15 text-success border border-success/30',
-    Cancelled: 'bg-error/12 text-error border border-error/30',
+    'Pending Payment': 'bg-beige text-muted border border-border',
+    Confirmed: 'bg-beige text-[#333333] border border-border-strong',
+    Processing: 'bg-beige text-muted border border-border',
+    Shipped: 'bg-beige text-[#333333] border border-border-strong',
+    Delivered: 'bg-beige text-[#333333] border border-border-strong',
+    Cancelled: 'bg-error-bg text-error border border-error/25',
   };
 
   return (
@@ -26,8 +26,8 @@ export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
     <span
       className={`inline-flex items-center px-2 py-0.5 rounded-[4px] text-[11px] font-bold whitespace-nowrap ${
         status === 'Paid'
-          ? 'bg-success/15 text-success border border-success/30'
-          : 'bg-error/10 text-error border border-error/25'
+          ? 'bg-beige text-[#333333] border border-border-strong'
+          : 'bg-error-bg text-error border border-error/25'
       }`}
     >
       {status}

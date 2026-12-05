@@ -272,7 +272,7 @@ export function AdminDiscountsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-cream/80 border-b border-border text-[11px] uppercase tracking-wider text-muted">
+                  <tr className="bg-beige border-b border-border text-[11px] uppercase tracking-wider text-muted">
                     <th className="py-3 px-4 font-bold">Code</th>
                     <th className="py-3 px-3 font-bold">Offer</th>
                     <th className="py-3 px-3 font-bold">Min Order</th>
@@ -283,24 +283,34 @@ export function AdminDiscountsPage() {
                 </thead>
                 <tbody className="divide-y divide-border/60">
                   {coupons.map((c) => (
-                    <tr key={c.id} className="hover:bg-cream/40">
+                    <tr key={c.id} className="hover:bg-surface-soft">
                       <td className="py-3.5 px-4">
-                        <span className="inline-flex items-center gap-1.5 font-mono font-bold text-espresso bg-beige/70 border border-gold/40 px-2 py-0.5 rounded-[4px]">
+                        <span className="inline-flex items-center gap-1.5 font-mono font-bold text-espresso bg-beige border border-border-strong px-2 py-0.5 rounded-[4px]">
                           <Tag className="w-3 h-3 text-gold-dark" aria-hidden="true" />
                           {c.code}
                         </span>
                       </td>
                       <td className="py-3.5 px-3 font-bold text-espresso">
-                        {c.type === 'percent' ? `${c.value}% OFF` : `${formatINR(c.value)} OFF`}
+                        {c.type === 'percent' ? (
+                          `${c.value}% OFF`
+                        ) : (
+                          <span className="text-price">{formatINR(c.value)} OFF</span>
+                        )}
                       </td>
                       <td className="py-3.5 px-3 text-muted tabular-nums">
-                        {c.min_order > 0 ? formatINR(c.min_order) : 'None'}
+                        {c.min_order > 0 ? (
+                          <span className="font-bold text-price">{formatINR(c.min_order)}</span>
+                        ) : (
+                          'None'
+                        )}
                       </td>
                       <td className="py-3.5 px-3 text-muted tabular-nums">{c.usage_count} uses</td>
                       <td className="py-3.5 px-3">
                         <span
                           className={`inline-flex px-2 py-0.5 rounded-[4px] font-bold ${
-                            c.is_active ? 'bg-success/12 text-success' : 'bg-beige text-muted'
+                            c.is_active
+                              ? 'bg-beige text-[#333333] border border-border-strong'
+                              : 'bg-surface-soft text-muted border border-border'
                           }`}
                         >
                           {c.is_active ? 'Active' : 'Inactive'}

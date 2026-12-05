@@ -207,7 +207,7 @@ export function TrackOrderPage() {
 
             {/* Status Timeline */}
             {order.status === 'Cancelled' ? (
-              <div className="flex items-center gap-3 p-4 rounded-[4px] bg-error/10 border border-error/30 text-error text-sm font-bold">
+              <div className="flex items-center gap-3 p-4 rounded-[4px] bg-error-bg border border-error/25 text-error text-sm font-bold">
                 <XCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>This order has been cancelled.</span>
               </div>
@@ -277,7 +277,7 @@ export function TrackOrderPage() {
                         {item.size ? `Size: ${item.size} · ` : ''}Qty: {item.qty}
                       </p>
                     </div>
-                    <p className="text-sm font-bold text-espresso tabular-nums">
+                    <p className="text-sm font-bold text-price tabular-nums">
                       {formatINR(item.unit_price * item.qty)}
                     </p>
                   </li>
@@ -287,7 +287,7 @@ export function TrackOrderPage() {
               <div className="mt-4 pt-4 border-t border-border space-y-1.5 text-sm max-w-xs ml-auto tabular-nums">
                 <div className="flex justify-between text-muted">
                   <span>Subtotal</span>
-                  <span>{formatINR(order.subtotal)}</span>
+                  <span className="font-bold text-price">{formatINR(order.subtotal)}</span>
                 </div>
                 {order.discount > 0 && (
                   <div className="flex justify-between text-success">
@@ -297,11 +297,13 @@ export function TrackOrderPage() {
                 )}
                 <div className="flex justify-between text-muted">
                   <span>Shipping</span>
-                  <span>{order.shipping === 0 ? 'Free' : formatINR(order.shipping)}</span>
+                  <span className={order.shipping === 0 ? 'text-success font-bold' : 'text-price font-bold'}>
+                    {order.shipping === 0 ? 'Free' : formatINR(order.shipping)}
+                  </span>
                 </div>
                 <div className="flex justify-between font-bold text-base text-espresso pt-2 border-t border-border">
                   <span>Total</span>
-                  <span>{formatINR(order.total)}</span>
+                  <span className="text-price">{formatINR(order.total)}</span>
                 </div>
               </div>
             </div>

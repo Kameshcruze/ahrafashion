@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ahra Fashion | Jewels</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Lato:wght@400;500;700&display=swap">
+<style>
+:root{--w:#fff;--ivory:#fafafa;--lav:#f4f4f4;--lav2:#e3e3e3;--mist:#bdbdbd;--purple:#1a1a1a;--plum:#0d0d0d;--ink:#111111;--mute:#5f5f5f;--line:#e8e8e8;--gold:#7a1f2b;--maroon:#7a1f2b;--serif:'Cormorant Garamond',Georgia,serif;--sans:'Lato',system-ui,sans-serif;--sh:0 10px 30px rgba(0,0,0,.08);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{margin:0;background:var(--w);color:var(--ink);font:16px/1.6 var(--sans)}
+a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--purple);outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* switcher */
+.switch{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;background:var(--plum);border-radius:30px;padding:4px;box-shadow:var(--sh)}
+.switch button{border:0;background:none;color:#e0e0e0;padding:8px 16px;border-radius:24px;font-size:13px}
+.switch button.on{background:#fff;color:var(--plum)}
+.view{display:none}.view.on{display:block}
+/* topbar */
+.top{background:var(--plum);color:#f0f0f0;font-size:13px}
+.top .wrap{display:flex;justify-content:space-between;gap:16px;padding-top:9px;padding-bottom:9px;flex-wrap:wrap}
+.top span{display:inline-flex;align-items:center;gap:8px}.top .l,.top .r{display:flex;gap:24px;flex-wrap:wrap}
+/* header */
+header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:84px;gap:20px}
+.logo{text-align:center;line-height:1}
+.logo b{display:block;font:500 34px var(--serif);letter-spacing:.3em;color:var(--plum);padding-left:.3em}
+.logo small{font-size:9px;letter-spacing:.3em;color:var(--mute)}
+.logo i{display:block;color:var(--gold);font-size:10px;margin-top:3px;font-style:normal}
+.menu{display:flex;gap:34px;list-style:none;margin:0;padding:0}
+.menu a{font:500 18px var(--serif);color:var(--mute);padding:6px 0;border-bottom:2px solid transparent;display:inline-flex;gap:6px;align-items:center}
+.menu a:hover{color:var(--plum)}.menu a.on{color:var(--plum);font-weight:700;border-color:var(--purple)}
+.menu .ico{width:14px;height:14px}
+.acts{display:flex;gap:20px;align-items:center;color:var(--plum)}
+.acts button{background:none;border:0;color:inherit;position:relative;padding:4px;display:grid}
+.acts em{position:absolute;top:-4px;right:-6px;background:var(--purple);color:#fff;font:700 10px/16px var(--sans);width:16px;height:16px;border-radius:50%;text-align:center}
+.burger{display:none}
+/* hero */
+.hero{background:linear-gradient(135deg,#fff 0%,var(--lav) 100%);position:relative;overflow:hidden}
+.slide{display:none;grid-template-columns:1fr 1fr;gap:56px;align-items:center;padding:90px 0 110px}
+.slide.on{display:grid}
+.eyebrow{font-size:13px;letter-spacing:.3em;color:var(--purple);font-weight:700}
+.slide h1{font:italic 500 clamp(44px,6vw,76px)/1.05 var(--serif);margin:18px 0;color:var(--plum)}
+.slide p{font:400 clamp(20px,2.2vw,28px)/1.55 var(--serif);color:var(--mute);margin:0 0 34px;max-width:560px}
+.btn{display:inline-flex;gap:10px;align-items:center;border:1px solid var(--purple);background:#fff;color:var(--plum);padding:15px 30px;border-radius:4px;font-weight:700;transition:.25s}
+.btn:hover{background:var(--plum);color:#fff;border-color:var(--plum)}
+.btn.fill{background:var(--plum);color:#fff;border-color:var(--plum)}.btn.fill:hover{background:var(--purple);border-color:var(--purple)}
+.art{aspect-ratio:1/.8;border-radius:10px;background:linear-gradient(145deg,var(--plum),#3a3a3a);position:relative;display:grid;place-content:center;text-align:center;color:#fff;box-shadow:var(--sh);padding:30px}
+.art::before{content:"";position:absolute;inset:14px;border:1px solid rgba(255,255,255,.28);border-radius:6px}
+.art .lf{color:var(--mist);margin:0 auto 12px;width:28px;height:28px}
+.art h3{font:italic 400 26px var(--serif);margin:0}.art small{letter-spacing:.3em;font-size:11px;color:var(--mist)}
+.art .cap{position:absolute;left:30px;bottom:26px;text-align:left}.art .cap b{font:italic 400 24px var(--serif);display:block}.art .cap span{font-size:13px;opacity:.85}
+.arr{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--plum);display:grid;place-items:center;box-shadow:var(--sh);z-index:2}
+.arr.p{left:20px}.arr.n{right:20px}
+.dots{position:absolute;bottom:34px;left:0;right:0;display:flex;justify-content:center;gap:10px}
+.dots button{width:11px;height:11px;border-radius:8px;border:0;background:var(--lav2);padding:0;transition:.3s}.dots button.on{width:36px;background:var(--purple)}
+/* trust */
+.trust{border-bottom:1px solid var(--line);background:#fff}
+.trust .wrap{display:grid;grid-template-columns:repeat(4,1fr)}
+.tr{text-align:center;padding:26px 18px;border-right:1px solid var(--line);font-weight:700;font-size:14.5px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.tr:last-child{border:0}
+.tr .c{width:50px;height:50px;border-radius:50%;background:var(--lav);color:var(--purple);display:grid;place-items:center}
+/* sections */
+section{padding:80px 0}
+.sec-h{display:flex;align-items:center;gap:26px;justify-content:center;margin-bottom:46px}
+.sec-h::before,.sec-h::after{content:"";height:1px;width:min(15vw,150px);background:linear-gradient(90deg,transparent,var(--mist))}
+.sec-h::after{transform:scaleX(-1)}
+.sec-h h2{font:italic 500 clamp(32px,4vw,46px) var(--serif);margin:0;color:var(--plum);text-align:center}
+.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:28px}
+.cat{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;text-align:center;transition:.3s;display:block}
+.cat:hover{box-shadow:var(--sh);transform:translateY(-4px)}
+.ph{aspect-ratio:1/1.05;display:grid;place-content:center;text-align:center;position:relative}
+.ph::before{content:"";position:absolute;inset:14px;border:1px solid rgba(0,0,0,.2);border-radius:4px}
+.ph .lf{margin:0 auto 10px;width:24px;height:24px;color:var(--purple)}
+.ph h4{font:italic 400 22px var(--serif);margin:0;color:var(--plum)}.ph small{letter-spacing:.3em;font-size:10px;color:var(--mute)}
+.g1{background:linear-gradient(145deg,#f7f7f7,#e4e4e4)}.g2{background:linear-gradient(145deg,#2b2b2b,#000);color:#fff}.g2 h4,.g2 .lf{color:#fff}.g2 small{color:var(--mist)}
+.g3{background:linear-gradient(145deg,#fff,#efefef)}.g4{background:linear-gradient(145deg,#555,#1a1a1a)}.g4 h4,.g4 .lf{color:#fff}.g4 small{color:#f0f0f0}
+.cat .t{padding:20px 10px 24px}.cat .t h3{font:500 26px var(--serif);margin:0 0 6px;color:var(--plum)}
+.lnk{font-weight:700;font-size:14px;color:var(--plum);border-bottom:1px solid var(--plum);display:inline-flex;gap:6px;align-items:center;padding-bottom:1px}
+.lnk .ico{width:14px;height:14px}
+/* banner */
+.banner{background:linear-gradient(120deg,var(--plum),#1a1a1a);border-radius:12px;text-align:center;color:#fff;padding:72px 24px;position:relative;overflow:hidden}
+.banner::after{content:"";position:absolute;width:340px;height:340px;border-radius:50%;background:radial-gradient(rgba(255,255,255,.18),transparent 70%);left:-60px;top:-80px}
+.banner .eyebrow{color:#e0e0e0}.banner h2{font:italic 500 clamp(32px,5vw,56px) var(--serif);margin:12px 0}
+.banner p{font-size:18px;margin:0 0 28px;color:#f0f0f0}
+.banner .btn{background:transparent;color:#fff;border-color:#e0e0e0;position:relative;z-index:1}.banner .btn:hover{background:#fff;color:var(--plum)}
+/* products */
+.alt{background:var(--ivory)}
+.tabs{display:flex;justify-content:center;gap:10px;margin:-14px 0 40px;flex-wrap:wrap}
+.tabs button{border:0;background:none;padding:10px 24px;border-radius:4px;color:var(--mute);font-size:15px}
+.tabs button.on{background:var(--plum);color:#fff}
+.prods{display:grid;grid-template-columns:repeat(4,1fr);gap:28px}
+.prod{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;position:relative;transition:.3s}
+.prod:hover{box-shadow:var(--sh)}
+.heart{position:absolute;top:14px;right:14px;z-index:2;width:42px;height:42px;border-radius:50%;border:0;background:#fff;color:var(--plum);display:grid;place-items:center;box-shadow:var(--sh)}
+.heart.on{color:#fff;background:var(--purple)}
+.prod .ph{aspect-ratio:1/1.2}
+.prod .t{padding:16px;text-align:center;background:#fff}
+.prod .t small{color:var(--mute);font-size:13px}.prod .t h5{margin:2px 0;font-size:17px}.prod .t b{font-size:18px;color:var(--maroon);font-weight:700}
+/* insta */
+.insta{background:var(--lav);border-top:1px solid var(--line)}
+.insta .wrap{display:flex;align-items:center;gap:36px;padding-top:34px;padding-bottom:34px;justify-content:space-between}
+.insta .who{display:flex;gap:16px;align-items:center;padding-right:36px;border-right:1px solid var(--lav2)}
+.insta .who .b{width:52px;height:52px;border-radius:10px;background:#fff;display:grid;place-items:center;color:var(--plum)}
+.insta small{letter-spacing:.15em;font-weight:700;font-size:13px;color:var(--plum)}.insta .h{font:500 26px var(--serif);display:block;color:var(--plum)}
+.insta p{margin:0;flex:1;text-align:center;color:var(--mute)}
+/* footer */
+footer{background:var(--plum);color:#e0e0e0;padding:70px 0 0}
+.fg{display:grid;grid-template-columns:1.6fr 1fr 1fr 1.2fr;gap:40px}
+footer h6{font:500 24px var(--serif);margin:0 0 20px;color:#fff}
+footer ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}footer li a:hover{color:#fff;text-decoration:underline}
+footer .logo b{color:#fff;font-size:38px}footer .logo small{color:var(--mist)}
+footer .about{margin-top:20px;max-width:340px;color:#cfcfcf}
+footer .ct li{display:flex;gap:12px;align-items:center;word-break:break-word}footer .ct .ico{color:var(--mist)}
+.copy{border-top:1px solid rgba(255,255,255,.16);margin-top:56px;padding:24px 0 80px;text-align:center;font-size:14px;color:#bdbdbd}
+/* admin */
+.adm{display:grid;grid-template-columns:270px 1fr;min-height:100vh;background:var(--ivory)}
+.side{background:var(--plum);color:#e0e0e0;padding:26px 16px;position:sticky;top:0;height:100vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.side .logo{padding:0 0 24px;border-bottom:1px solid rgba(255,255,255,.14);margin-bottom:14px}.side .logo b{color:#fff;font-size:30px}.side .logo small{color:var(--mist)}
+.side a{display:flex;gap:14px;align-items:center;padding:13px 16px;border-radius:8px;font-size:16px}
+.side a:hover{background:rgba(255,255,255,.08)}.side a.on{background:linear-gradient(90deg,#fff,#f0f0f0);color:var(--plum);font-weight:700}
+.side .sub{padding-left:50px;display:grid;gap:8px;font-size:14px;margin:2px 0 8px;color:#bdbdbd}
+.side .bt{margin-top:auto;padding-top:16px;border-top:1px solid rgba(255,255,255,.14);display:grid;gap:4px}
+.main{min-width:0}
+.ah{background:#fff;border-bottom:1px solid var(--line);padding:16px 36px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.ah h2{font:500 26px var(--serif);margin:0;color:var(--plum)}.ah small{color:var(--mute)}
+.who2{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:8px 14px;background:#fff}
+.av{width:38px;height:38px;border-radius:50%;background:var(--purple);color:#fff;display:grid;place-items:center;font:500 18px var(--serif)}
+.body{padding:32px 36px 60px}
+.bh{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:26px}
+.bh h1{font:500 40px var(--serif);margin:0;color:var(--plum)}.bh p{margin:0;color:var(--mute)}
+.bh .btn{padding:13px 22px;font-size:13px;letter-spacing:.12em;border-radius:6px}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-bottom:26px}
+.k{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;box-shadow:var(--sh)}
+.k .r{display:flex;justify-content:space-between;align-items:flex-start}.k label{font-size:12px;letter-spacing:.14em;color:var(--mute);font-weight:700}
+.k .c{width:44px;height:44px;border-radius:10px;background:var(--lav);color:var(--purple);display:grid;place-items:center}
+.k .v{font:500 34px var(--serif);color:var(--plum);margin:6px 0 14px}.k .f{border-top:1px solid var(--line);padding-top:12px;display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);flex-wrap:wrap}.k .f b{color:#333}
+.pn{display:grid;grid-template-columns:2fr 1fr;gap:22px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:26px;box-shadow:var(--sh)}
+.card h3{font:500 26px var(--serif);margin:0;color:var(--plum)}.card .s{color:var(--mute);font-size:14px;margin:2px 0 20px}
+.card .top2{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+select{border:1px solid var(--line);border-radius:8px;padding:10px 14px;background:#fff;color:var(--ink);font:inherit}
+.chart{height:240px;position:relative;border-left:1px solid var(--line);margin-left:44px}
+.chart i{position:absolute;left:0;right:0;border-top:1px dashed var(--line)}.chart i span{position:absolute;left:-52px;top:-10px;font-size:12px;color:var(--mute)}
+.chart .pt{position:absolute;left:50%;top:6%;width:14px;height:14px;border-radius:50%;border:3px solid var(--purple);background:#fff}
+.donut{width:170px;height:170px;border-radius:50%;margin:10px auto 22px;background:conic-gradient(var(--purple) 0 100%);display:grid;place-items:center}
+.donut div{width:120px;height:120px;border-radius:50%;background:#fff;display:grid;place-content:center;text-align:center;font-size:12px;color:var(--mute)}.donut b{color:var(--maroon);font-size:16px}
+.leg{display:flex;justify-content:space-between;font-size:14px}.leg span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--purple);margin-right:10px}
+/* responsive */
+@media(max-width:1100px){.menu{gap:20px}.cats,.prods{grid-template-columns:repeat(2,1fr)}.kp{grid-template-columns:repeat(2,1fr)}.fg{grid-template-columns:1fr 1fr}.adm{grid-template-columns:76px 1fr}.side a span,.side .sub,.side .logo small,.side .bt span{display:none}.side a{justify-content:center;padding:13px 0}.side .logo b{font-size:15px;letter-spacing:.1em}}
+@media(max-width:860px){
+.top .l{display:none}.top .wrap{justify-content:center}
+.burger{display:grid}.menu{display:none;position:absolute;top:100%;left:0;right:0;background:#fff;flex-direction:column;gap:0;padding:8px 24px 18px;border-bottom:1px solid var(--line);box-shadow:var(--sh)}.menu.open{display:flex}.menu li{border-bottom:1px solid var(--line)}.menu a{padding:14px 0;width:100%}
+.nav{height:72px}.logo b{font-size:26px}.acts{gap:14px}.nav>.logo{order:0}.burger{order:-1}
+.slide{grid-template-columns:1fr;gap:34px;padding:56px 0 90px;text-align:center}.slide p{margin-inline:auto}.arr{display:none}
+.trust .wrap{grid-template-columns:1fr 1fr}.tr:nth-child(2){border-right:0}.tr:nth-child(-n+2){border-bottom:1px solid var(--line)}
+section{padding:56px 0}.insta .wrap{flex-direction:column;text-align:center}.insta .who{border:0;padding:0}
+.pn{grid-template-columns:1fr}.body,.ah{padding-left:20px;padding-right:20px}.who2 div:nth-child(2){display:none}}
+@media(max-width:560px){.wrap{padding:0 16px}.cats,.prods{gap:14px}.fg{grid-template-columns:1fr}.kp{grid-template-columns:1fr}.top .r{gap:10px;font-size:12px;justify-content:center}.sec-h::before,.sec-h::after{width:28px}.sec-h{gap:12px}.prod .t h5{font-size:15px}.cat .t h3{font-size:20px}.adm{grid-template-columns:1fr}.side{position:fixed;bottom:0;top:auto;height:auto;flex-direction:row;z-index:55;padding:8px;overflow-x:auto;gap:2px}.side .logo,.side .bt{display:none}.side a{padding:10px 14px}.ah h2{font-size:20px}.body{padding-bottom:110px}.bh h1{font-size:32px}.switch{bottom:76px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="lf" viewBox="0 0 24 24"><path d="M12 21v-9M12 12C9 11 7 8 7 4c3 0 5 3 5 8zm0 0c3-1 5-4 5-8-3 0-5 3-5 8zM9 21h6"/></symbol>
+<symbol id="s" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+<symbol id="u" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+<symbol id="h" viewBox="0 0 24 24"><path d="M12 21l-8-8a5 5 0 017-7l1 1 1-1a5 5 0 017 7z"/></symbol>
+<symbol id="b" viewBox="0 0 24 24"><path d="M5 8h14l1 13H4zM9 8a3 3 0 016 0"/></symbol>
+<symbol id="d" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="l" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+<symbol id="r" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="rt" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="m" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+<symbol id="ig" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6"/></symbol>
+<symbol id="tk" viewBox="0 0 24 24"><path d="M2 6h12v10H2zM14 9h4l4 3v4h-8zM6 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM18 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/></symbol>
+<symbol id="gf" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8C9 8 8 4 10 4s2 4 2 4zm0 0c3 0 4-4 2-4s-2 4-2 4z"/></symbol>
+<symbol id="no" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></symbol>
+<symbol id="ph" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></symbol>
+<symbol id="g" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+<symbol id="bx" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/></symbol>
+<symbol id="us" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M16 4a3.5 3.5 0 010 7M18 14c2.5.6 4 2.5 4 6"/></symbol>
+<symbol id="cd" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></symbol>
+<symbol id="tg" viewBox="0 0 24 24"><path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1"/></symbol>
+<symbol id="hm" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v11h14V10"/></symbol>
+<symbol id="st" viewBox="0 0 24 24"><path d="M3 9l2-5h14l2 5M4 9v11h16V9M3 9h18"/></symbol>
+<symbol id="lo" viewBox="0 0 24 24"><path d="M9 4H4v16h5M16 8l4 4-4 4M20 12H9"/></symbol>
+<symbol id="rp" viewBox="0 0 24 24"><path d="M7 4h10M7 9h10M7 4c6 0 6 10 0 10l8 6"/></symbol>
+</defs></svg>
+
+<div class="switch" role="tablist" aria-label="Choose view"><button class="on" data-v="store">Storefront</button><button data-v="admin">Admin</button></div>
+
+<!-- ============ STOREFRONT ============ -->
+<div class="view on" id="store">
+<div class="top"><div class="wrap">
+<div class="l"><span><svg class="ico"><use href="#ig"/></svg>@ahra_fashion</span><span><svg class="ico"><use href="#m"/></svg>ahrafancy@gmail.com</span></div>
+<div class="r"><span><svg class="ico"><use href="#tk"/></svg>All over India Delivery Available</span><span>Tamilnadu Free delivery &amp; Other State extra shipping charges</span></div>
+</div></div>
+
+<header><div class="wrap nav">
+<button class="burger acts" id="bg" aria-label="Menu" style="background:none;border:0;color:var(--plum)"><svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+<a href="#" class="logo"><b>AHRA</b><small>FASHION | JEWELS</small><i>✦</i></a>
+<ul class="menu" id="mn">
+<li><a class="on" href="#">Home</a></li>
+<li><a href="#cats">Dresses <svg class="ico"><use href="#d"/></svg></a></li>
+<li><a href="#cats">Jewellery <svg class="ico"><use href="#d"/></svg></a></li>
+<li><a href="#cats">Collections</a></li><li><a href="#new">New Arrivals</a></li><li><a href="#feat">Best Sellers</a></li>
+</ul>
+<div class="acts">
+<button aria-label="Search"><svg class="ico"><use href="#s"/></svg></button>
+<button aria-label="Account"><svg class="ico"><use href="#u"/></svg></button>
+<button aria-label="Wishlist"><svg class="ico"><use href="#h"/></svg><em id="wc">0</em></button>
+<button aria-label="Cart"><svg class="ico"><use href="#b"/></svg><em>0</em></button>
+</div></div></header>
+
+<div class="hero">
+<button class="arr p" id="pv" aria-label="Previous"><svg class="ico"><use href="#l"/></svg></button>
+<button class="arr n" id="nx" aria-label="Next"><svg class="ico"><use href="#rt"/></svg></button>
+<div class="wrap" id="sl">
+<div class="slide on"><div><div class="eyebrow">NEW COLLECTION</div><h1>Festive Elegance</h1><p>Statement Dresses &amp; Timeless Jewels for Every Special Occasion</p><a class="btn" href="#cats">Shop the Collection <svg class="ico"><use href="#r"/></svg></a></div>
+<div class="art"><div><svg class="ico lf"><use href="#lf"/></svg><h3>Festive Elegance — NEW COLLECTION</h3><small>AHRA ATELIER</small></div><div class="cap"><b>Festive Elegance</b><span>Statement Dresses &amp; Timeless Jewels for Every Special Occasion</span></div></div></div>
+<div class="slide"><div><div class="eyebrow">AHRA JEWELS</div><h1>Timeless Jewels</h1><p>Elegant everyday pieces to statement occasion sets</p><a class="btn" href="#cats">Shop Jewellery <svg class="ico"><use href="#r"/></svg></a></div>
+<div class="art" style="background:linear-gradient(145deg,#1a1a1a,#0d0d0d)"><div><svg class="ico lf"><use href="#lf"/></svg><h3>Jewellery</h3><small>AHRA ATELIER</small></div></div></div>
+<div class="slide"><div><div class="eyebrow">JUST IN</div><h1>New Arrivals</h1><p>Fresh dresses and jewels, added every week</p><a class="btn" href="#new">View New Arrivals <svg class="ico"><use href="#r"/></svg></a></div>
+<div class="art" style="background:linear-gradient(145deg,#7a7a7a,#2a2a2a)"><div><svg class="ico lf"><use href="#lf"/></svg><h3>New Arrivals</h3><small>AHRA ATELIER</small></div></div></div>
+</div>
+<div class="dots" id="dt"><button class="on" aria-label="Slide 1"></button><button aria-label="Slide 2"></button><button aria-label="Slide 3"></button></div>
+</div>
+
+<div class="trust"><div class="wrap">
+<div class="tr"><span class="c"><svg class="ico"><use href="#tk"/></svg></span>All over India Delivery Available</div>
+<div class="tr"><span class="c"><svg class="ico"><use href="#gf"/></svg></span>Tamilnadu Free delivery &amp; Other State extra shipping charges</div>
+<div class="tr"><span class="c"><svg class="ico"><use href="#no"/></svg></span>No Return and No Refund</div>
+<div class="tr"><span class="c"><svg class="ico"><use href="#ph"/></svg></span>UPI Only &amp; No COD</div>
+</div></div>
+
+<section id="cats"><div class="wrap">
+<div class="sec-h"><h2>Shop by Category</h2></div>
+<div class="cats">
+<a class="cat" href="#feat"><div class="ph g1"><div><svg class="ico lf"><use href="#lf"/></svg><h4>Dresses</h4><small>AHRA ATELIER</small></div></div><div class="t"><h3>Dresses</h3><span class="lnk">View Collection <svg class="ico"><use href="#r"/></svg></span></div></a>
+<a class="cat" href="#feat"><div class="ph g2"><div><svg class="ico lf"><use href="#lf"/></svg><h4>Jewellery</h4><small>AHRA ATELIER</small></div></div><div class="t"><h3>Jewellery</h3><span class="lnk">View Collection <svg class="ico"><use href="#r"/></svg></span></div></a>
+<a class="cat" href="#new"><div class="ph g3"><div><svg class="ico lf"><use href="#lf"/></svg><h4>New Arrivals</h4><small>AHRA ATELIER</small></div></div><div class="t"><h3>New Arrivals</h3><span class="lnk">View Collection <svg class="ico"><use href="#r"/></svg></span></div></a>
+<a class="cat" href="#feat"><div class="ph g4"><div><svg class="ico lf"><use href="#lf"/></svg><h4>Bestsellers</h4><small>AHRA ATELIER</small></div></div><div class="t"><h3>Bestsellers</h3><span class="lnk">View Collection <svg class="ico"><use href="#r"/></svg></span></div></a>
+</div></div></section>
+
+<section style="padding-top:0"><div class="wrap"><div class="banner"><div class="eyebrow" style="position:relative">AHRA JEWELS</div><h2 style="position:relative">Timeless Jewellery for Every Look</h2><p style="position:relative">From elegant everyday pieces to statement occasion sets</p><a class="btn" href="#feat">Shop Jewellery <svg class="ico"><use href="#r"/></svg></a></div></div></section>
+
+<section class="alt" id="feat"><div class="wrap">
+<div class="sec-h"><h2>Featured Products</h2></div>
+<div class="tabs" id="tb"><button class="on" data-c="all">All</button><button data-c="Dresses">Dresses</button><button data-c="Jewellery">Jewellery</button><button data-c="New">New Arrivals</button></div>
+<div class="prods" id="pg"></div>
+</div></section>
+
+<section id="new"><div class="wrap">
+<div class="sec-h"><h2>New Arrivals</h2></div>
+<div class="prods" id="na"></div>
+</div></section>
+
+<div class="insta"><div class="wrap">
+<div class="who"><span class="b"><svg class="ico"><use href="#ig"/></svg></span><div><small>FOLLOW US ON INSTAGRAM</small><span class="h">@ahra_fashion</span></div></div>
+<p>Get the latest collections, restocks &amp; exclusive offers on our Instagram.</p>
+<a class="btn" href="#">Follow Now <svg class="ico"><use href="#r"/></svg></a>
+</div></div>
+
+<footer><div class="wrap">
+<div class="fg">
+<div><a href="#" class="logo" style="display:inline-block"><b>AHRA</b><small>— FASHION | JEWELS —</small></a><p class="about">A curated destination for elegant women's dresses and timeless jewellery. Where tradition meets modern elegance.</p></div>
+<div><h6>Quick Links</h6><ul><li><a href="#">Home</a></li><li><a href="#cats">Dresses</a></li><li><a href="#cats">Jewellery</a></li><li><a href="#cats">Collections</a></li><li><a href="#new">New Arrivals</a></li><li><a href="#">About Us</a></li></ul></div>
+<div><h6>Customer Support</h6><ul><li><a href="#">Contact Us</a></li><li><a href="#">Shipping &amp; Delivery</a></li><li><a href="#">Payment Information</a></li><li><a href="#">Return &amp; Refund Policy</a></li><li><a href="#">FAQ</a></li></ul></div>
+<div><h6>Get in Touch</h6><ul class="ct"><li><svg class="ico"><use href="#ig"/></svg>@ahra_fashion</li><li><svg class="ico"><use href="#m"/></svg>ahrafancy@gmail.com</li><li><svg class="ico"><use href="#g"/></svg>www.ahrafashion.in</li></ul></div>
+</div>
+<div class="copy">© 2026 Ahra Fashion. All Rights Reserved. &nbsp;|&nbsp; www.ahrafashion.in</div>
+</div></footer>
+</div>
+
+<!-- ============ ADMIN ============ -->
+<div class="view" id="admin"><div class="adm">
+<aside class="side">
+<div class="logo"><b>AHRA</b><small>FASHION</small></div>
+<a class="on" href="#"><svg class="ico"><use href="#hm"/></svg><span>Dashboard</span></a>
+<a href="#"><svg class="ico"><use href="#b"/></svg><span>Orders</span></a>
+<a href="#"><svg class="ico"><use href="#bx"/></svg><span>Products</span></a>
+<div class="sub"><a href="#" style="padding:0">All Products</a><a href="#" style="padding:0">Add Product</a><a href="#" style="padding:0">Categories</a><a href="#" style="padding:0">Inventory</a></div>
+<a href="#"><svg class="ico"><use href="#us"/></svg><span>Customers</span></a>
+<a href="#"><svg class="ico"><use href="#cd"/></svg><span>Payments (UPI)</span></a>
+<a href="#"><svg class="ico"><use href="#tk"/></svg><span>Delivery &amp; Shipping</span></a>
+<a href="#"><svg class="ico"><use href="#tg"/></svg><span>Discounts &amp; Offers</span></a>
+<div class="bt"><a href="#"><svg class="ico"><use href="#st"/></svg><span>View Storefront</span></a><a href="#"><svg class="ico"><use href="#lo"/></svg><span>Logout</span></a></div>
+</aside>
+<div class="main">
+<div class="ah"><div><h2>Welcome back, Admin</h2><small>AHRA FASHION | JEWELS · Store Administration</small></div>
+<div class="who2"><span class="av">A</span><div style="line-height:1.2"><b style="font-size:14px">Admin</b><br><small style="color:var(--mute)">Administrator</small></div></div></div>
+<div class="body">
+<div class="bh"><div><h1>Dashboard Overview</h1><p>Live storefront metrics, UPI revenue trends, and urgent inventory alerts.</p></div><div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn fill" href="#">+ ADD PRODUCT</a><a class="btn" href="#">VIEW ORDERS</a></div></div>
+<div class="kp">
+<div class="k"><div class="r"><label>TOTAL ORDERS</label><span class="c"><svg class="ico"><use href="#b"/></svg></span></div><div class="v">1</div><div class="f"><b>↗ +12% vs last 30 days</b><span>1 pending / in progress</span></div></div>
+<div class="k"><div class="r"><label>PAID REVENUE (₹)</label><span class="c"><svg class="ico"><use href="#rp"/></svg></span></div><div class="v" style="color:var(--maroon)">₹2,100</div><div class="f"><b>↗ +18% vs last 30 days</b><span>Verified UPI payments</span></div></div>
+<div class="k"><div class="r"><label>PRODUCTS</label><span class="c"><svg class="ico"><use href="#bx"/></svg></span></div><div class="v">1</div><div class="f"><b>↗ +8% vs last 30 days</b><span>0 low-stock alerts</span></div></div>
+<div class="k"><div class="r"><label>CUSTOMERS</label><span class="c"><svg class="ico"><use href="#us"/></svg></span></div><div class="v">1</div><div class="f"><b>↗ +14% vs last 30 days</b><span>Unique phone buyers</span></div></div>
+</div>
+<div class="pn">
+<div class="card"><div class="top2"><div><h3>Sales Overview</h3><div class="s">Paid UPI revenue trend over selected period</div></div><select aria-label="Period"><option>Last 30 Days</option><option>Last 7 Days</option><option>Last 90 Days</option></select></div>
+<div class="chart"><i style="top:5%"><span>₹2.1k</span></i><i style="top:30%"><span>₹1.6k</span></i><i style="top:55%"><span>₹1.1k</span></i><i style="top:78%"><span>₹525</span></i><i style="top:100%"><span>₹0</span></i><div class="pt"></div></div></div>
+<div class="card"><h3>Top Categories</h3><div class="s">Revenue split by storefront category</div>
+<div class="donut"><div><span>TOTAL</span><b>₹2,000</b></div></div>
+<div class="leg"><span>Necklace</span><span>100% · <b style="color:var(--maroon)">₹2,000</b></span></div>
+<div class="leg" style="margin-top:20px;padding-top:16px;border-top:1px solid var(--line);color:var(--mute)"><span style="all:unset">Full category &amp; product breakdown</span><a class="lnk" href="#">Reports ↗</a></div></div>
+</div></div></div></div></div>
+
+<script>
+(function(){
+var $=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
+// view switch
+function show(v){$$('.view').forEach(function(e){e.classList.toggle('on',e.id===v)});$$('.switch button').forEach(function(b){b.classList.toggle('on',b.dataset.v===v)});window.scrollTo(0,0)}
+$$('.switch button').forEach(function(b){b.onclick=function(){show(b.dataset.v)}});
+// menu
+$('#bg').onclick=function(){$('#mn').classList.toggle('open')};
+$$('#mn a').forEach(function(a){a.onclick=function(){$('#mn').classList.remove('open')}});
+// slider
+var i=0,sl=$$('.slide'),ds=$$('#dt button'),t;
+function go(n){i=(n+sl.length)%sl.length;sl.forEach(function(s,k){s.classList.toggle('on',k===i)});ds.forEach(function(d,k){d.classList.toggle('on',k===i)})}
+$('#pv').onclick=function(){go(i-1)};$('#nx').onclick=function(){go(i+1)};
+ds.forEach(function(d,k){d.onclick=function(){go(k)}});
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches){t=setInterval(function(){go(i+1)},6000)}
+// products
+var P=[{n:'test',c:'Dresses',p:'₹2,000',new:1,g:'g3'}];
+function card(p){return '<article class="prod"><button class="heart" aria-label="Add to wishlist"><svg class="ico"><use href="#h"/></svg></button><div class="ph '+p.g+'"><div><svg class="ico lf"><use href="#lf"/></svg><h4>'+p.n+'</h4><small>AHRA ATELIER</small></div></div><div class="t"><small>'+p.c+'</small><h5>'+p.n+'</h5><b>'+p.p+'</b></div></article>'}
+function render(f){$('#pg').innerHTML=P.filter(function(p){return f==='all'||p.c===f||(f==='New'&&p.new)}).map(card).join('')||'<p style="grid-column:1/-1;text-align:center;color:var(--mute)">No products in this category yet.</p>';bind()}
+$('#na').innerHTML=P.filter(function(p){return p.new}).map(card).join('');
+$$('#tb button').forEach(function(b){b.onclick=function(){$$('#tb button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');render(b.dataset.c)}});
+var wc=0;
+function bind(){$$('.heart').forEach(function(h){h.onclick=function(){var on=h.classList.toggle('on');wc+=on?1:-1;$('#wc').textContent=Math.max(wc,0)}})}
+render('all');bind();
+})();
+</script>
+</body>
+</html>

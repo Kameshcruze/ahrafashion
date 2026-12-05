@@ -51,7 +51,7 @@ export function SalesOverviewChart({ data }: { data: SalesPoint[] }) {
       >
         <defs>
           <linearGradient id="ahraSalesArea" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--color-gold)" stopOpacity="0.32" />
+            <stop offset="0%" stopColor="var(--color-gold)" stopOpacity="0.18" />
             <stop offset="100%" stopColor="var(--color-gold)" stopOpacity="0.02" />
           </linearGradient>
         </defs>
@@ -83,11 +83,11 @@ export function SalesOverviewChart({ data }: { data: SalesPoint[] }) {
         })}
 
         <path d={areaPath} fill="url(#ahraSalesArea)" />
-        <path d={linePath} fill="none" stroke="var(--color-gold-dark)" strokeWidth="2.5" strokeLinejoin="round" />
+        <path d={linePath} fill="none" stroke="var(--color-gold)" strokeWidth="2.5" strokeLinejoin="round" />
 
         {points.map((p, idx) => (
           <g key={`${p.label}-${idx}`}>
-            <circle cx={p.x} cy={p.y} r="4.2" fill="var(--color-card)" stroke="var(--color-primary)" strokeWidth="2">
+            <circle cx={p.x} cy={p.y} r="4.2" fill="#FFFFFF" stroke="var(--color-gold)" strokeWidth="2">
               <title>
                 {p.label}: {formatINR(p.revenue)} ({p.orders} orders)
               </title>
@@ -111,11 +111,11 @@ export function SalesOverviewChart({ data }: { data: SalesPoint[] }) {
 }
 
 const DONUT_COLORS = [
-  'var(--color-primary)',
-  'var(--color-gold)',
-  'var(--color-plum)',
-  'var(--color-gold-dark)',
-  'var(--color-muted)',
+  '#1A1A1A',
+  '#555555',
+  '#999999',
+  '#CCCCCC',
+  '#E3E3E3',
 ];
 
 export function TopCategoriesDonutChart({
@@ -168,7 +168,7 @@ export function TopCategoriesDonutChart({
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
           <span className="text-[10px] uppercase tracking-wider text-muted font-bold">Total</span>
-          <span className="text-xs font-bold text-espresso tabular-nums">{formatINR(total)}</span>
+          <span className="text-xs font-bold text-price tabular-nums">{formatINR(total)}</span>
         </div>
       </div>
 
@@ -186,7 +186,7 @@ export function TopCategoriesDonutChart({
                 <span className="font-bold text-espresso truncate">{slice.category}</span>
               </span>
               <span className="text-muted tabular-nums shrink-0">
-                {pct}% · <strong className="text-espresso">{formatINR(slice.revenue)}</strong>
+                {pct}% · <strong className="text-price font-bold">{formatINR(slice.revenue)}</strong>
               </span>
             </li>
           );

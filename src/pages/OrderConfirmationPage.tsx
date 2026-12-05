@@ -68,7 +68,7 @@ export function OrderConfirmationPage() {
           <section className="lg:col-span-7 bg-card border border-border rounded-[6px] p-6 sm:p-10 shadow-[var(--shadow-soft)] text-center relative overflow-hidden">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(184,137,59,0.12),transparent_42%),radial-gradient(circle_at_bottom_left,rgba(184,137,59,0.1),transparent_42%)]"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(0,0,0,0.03),transparent_42%),radial-gradient(circle_at_bottom_left,rgba(0,0,0,0.02),transparent_42%)]"
             />
 
             <div className="relative z-10 max-w-lg mx-auto">
@@ -161,7 +161,7 @@ export function OrderConfirmationPage() {
                             {item.name}
                             {item.size ? ` (${item.size})` : ''} &times; {item.qty}
                           </span>
-                          <span className="font-bold text-espresso tabular-nums shrink-0">
+                          <span className="font-bold text-price tabular-nums shrink-0">
                             {formatINR(item.unitPrice * item.qty)}
                           </span>
                         </div>
@@ -169,10 +169,10 @@ export function OrderConfirmationPage() {
                     </div>
                   </div>
 
-                  <div className="bg-cream/80 border border-border rounded-[4px] p-3.5 space-y-1.5 text-xs sm:text-sm">
+                  <div className="bg-surface-soft border border-border rounded-[4px] p-3.5 space-y-1.5 text-xs sm:text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted">Subtotal</span>
-                      <span className="font-bold text-espresso tabular-nums">
+                      <span className="font-bold text-price tabular-nums">
                         {formatINR(confirmation.order.subtotal)}
                       </span>
                     </div>
@@ -190,7 +190,7 @@ export function OrderConfirmationPage() {
                       <span className="text-muted">Shipping ({confirmation.customer.state})</span>
                       <span
                         className={`font-bold tabular-nums ${
-                          confirmation.order.shipping <= 0 ? 'text-success' : 'text-espresso'
+                          confirmation.order.shipping <= 0 ? 'text-success' : 'text-price'
                         }`}
                       >
                         {confirmation.order.shipping <= 0
@@ -200,7 +200,7 @@ export function OrderConfirmationPage() {
                     </div>
                     <div className="pt-2 mt-1 border-t border-border flex justify-between text-sm sm:text-base font-bold text-espresso">
                       <span>Total Payable via UPI</span>
-                      <span className="tabular-nums">{formatINR(confirmation.order.total)}</span>
+                      <span className="text-price tabular-nums">{formatINR(confirmation.order.total)}</span>
                     </div>
                   </div>
 

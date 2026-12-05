@@ -103,8 +103,8 @@ function UpiLogoBadge() {
         fill="none"
         aria-hidden="true"
       >
-        <path d="M2 13L7 3L9 8L2 13Z" fill="#B8893B" />
-        <path d="M7 13L12 3L14 8L7 13Z" fill="#2E9E5B" />
+        <path d="M2 13L7 3L9 8L2 13Z" fill="#0D0D0D" />
+        <path d="M7 13L12 3L14 8L7 13Z" fill="#5F5F5F" />
       </svg>
     </span>
   );
@@ -775,7 +775,7 @@ export function CheckoutPage() {
                         </span>
                         <span
                           className={`font-bold tabular-nums ${
-                            shippingQuote.isFree ? 'text-success' : 'text-primary'
+                            shippingQuote.isFree ? 'text-success' : 'text-price'
                           }`}
                         >
                           {shippingQuote.isFree ? 'Free' : formatINR(shippingQuote.charge)}
@@ -999,7 +999,7 @@ export function CheckoutPage() {
                               {item.quantity}
                             </p>
                           </div>
-                          <p className="text-sm font-bold text-espresso tabular-nums shrink-0">
+                          <p className="text-sm font-bold text-price tabular-nums shrink-0">
                             {formatINR(unitPrice * item.quantity)}
                           </p>
                         </div>
@@ -1009,10 +1009,10 @@ export function CheckoutPage() {
                 </div>
 
                 {/* Review Totals Box */}
-                <div className="bg-cream/70 border border-border rounded-[6px] p-4 space-y-2 text-sm">
+                <div className="bg-surface-soft border border-border rounded-[6px] p-4 space-y-2 text-sm">
                   <div className="flex justify-between">
                     <span className="text-muted">Subtotal</span>
-                    <span className="font-bold text-espresso tabular-nums">
+                    <span className="font-bold text-price tabular-nums">
                       {formatINR(cartSubtotal)}
                     </span>
                   </div>
@@ -1028,7 +1028,7 @@ export function CheckoutPage() {
                     </span>
                     <span
                       className={`font-bold tabular-nums ${
-                        shippingQuote?.isFree ? 'text-success' : 'text-espresso'
+                        shippingQuote?.isFree ? 'text-success' : 'text-price'
                       }`}
                     >
                       {shippingQuote
@@ -1040,7 +1040,7 @@ export function CheckoutPage() {
                   </div>
                   <div className="pt-2 mt-2 border-t border-border flex justify-between text-base font-bold text-espresso">
                     <span>Total Payable via UPI</span>
-                    <span className="tabular-nums">{formatINR(estimatedTotal)}</span>
+                    <span className="text-price tabular-nums">{formatINR(estimatedTotal)}</span>
                   </div>
                 </div>
 
@@ -1081,7 +1081,7 @@ export function CheckoutPage() {
                 {submitError && (
                   <div
                     role="alert"
-                    className="flex items-start gap-2.5 bg-error/10 border border-error/40 text-error rounded-[4px] px-4 py-3 text-xs sm:text-sm font-bold"
+                    className="flex items-start gap-2.5 bg-error-bg border border-error/25 text-error rounded-[4px] px-4 py-3 text-xs sm:text-sm font-bold"
                   >
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                     <span>{submitError}</span>
@@ -1154,7 +1154,7 @@ export function CheckoutPage() {
                           {item.size ? `Size ${item.size}` : 'Free Size'} &times; {item.quantity}
                         </p>
                       </div>
-                      <span className="text-xs sm:text-sm font-bold text-espresso tabular-nums shrink-0">
+                      <span className="text-xs sm:text-sm font-bold text-price tabular-nums shrink-0">
                         {formatINR(unitPrice * item.quantity)}
                       </span>
                     </div>
@@ -1168,7 +1168,7 @@ export function CheckoutPage() {
                   <span className="text-muted">
                     Subtotal ({cartCount} {cartCount === 1 ? 'item' : 'items'})
                   </span>
-                  <span className="font-bold text-espresso tabular-nums">
+                  <span className="font-bold text-price tabular-nums">
                     {formatINR(cartSubtotal)}
                   </span>
                 </div>
@@ -1185,7 +1185,7 @@ export function CheckoutPage() {
                   <span
                     data-testid="checkout-shipping-value"
                     className={`font-bold tabular-nums text-right ${
-                      shippingQuote?.isFree ? 'text-success' : 'text-espresso'
+                      shippingQuote?.isFree ? 'text-success' : 'text-price'
                     }`}
                   >
                     {!shippingQuote
@@ -1207,7 +1207,7 @@ export function CheckoutPage() {
 
               <div className="flex justify-between items-baseline text-lg font-bold text-espresso">
                 <span>Total</span>
-                <span data-testid="checkout-total" className="tabular-nums">
+                <span data-testid="checkout-total" className="text-price tabular-nums">
                   {formatINR(estimatedTotal)}
                 </span>
               </div>

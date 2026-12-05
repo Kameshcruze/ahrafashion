@@ -283,8 +283,8 @@ export function ProductDetailPage() {
                 aria-pressed={wishlisted}
                 className={`absolute top-3.5 right-3.5 w-10 h-10 rounded-full flex items-center justify-center shadow-sm transition-colors ${
                   wishlisted
-                    ? 'bg-primary text-cream'
-                    : 'bg-card/90 text-espresso hover:text-gold-dark'
+                    ? 'bg-gold text-white'
+                    : 'bg-white text-primary hover:bg-beige'
                 }`}
               >
                 <Heart className={`w-4 h-4 ${wishlisted ? 'fill-current' : ''}`} />
@@ -332,7 +332,7 @@ export function ProductDetailPage() {
                       onClick={() => setActiveImageIdx(idx)}
                       aria-label={`Select photo ${idx + 1}`}
                       className={`h-2 rounded-full transition-all ${
-                        idx === activeImageIdx ? 'w-5 bg-primary' : 'w-2 bg-gold/50'
+                        idx === activeImageIdx ? 'w-5 bg-gold' : 'w-2 bg-border-strong'
                       }`}
                     />
                   ))}
@@ -355,7 +355,7 @@ export function ProductDetailPage() {
 
               {/* Pricing */}
               <div className="mt-3 flex flex-wrap items-baseline gap-3 tabular-nums">
-                <span className="text-2xl sm:text-[26px] font-bold text-espresso">
+                <span className="text-2xl sm:text-[26px] font-bold text-price">
                   {formatINR(displayPrice)}
                 </span>
                 {hasDiscount && (
@@ -520,7 +520,7 @@ export function ProductDetailPage() {
           role="dialog"
           aria-modal="true"
           aria-label={`Zoomed view of ${product.name}`}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-espresso/85"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85"
         >
           <button
             type="button"

@@ -310,7 +310,7 @@ export function AdminProductFormPage() {
       </div>
 
       {error && (
-        <div role="alert" className="p-3.5 rounded-[4px] bg-error/10 border border-error/30 text-xs font-bold text-error">
+        <div role="alert" className="p-3.5 rounded-[4px] bg-error-bg border border-error/25 text-xs font-bold text-error">
           {error}
         </div>
       )}
@@ -472,7 +472,7 @@ export function AdminProductFormPage() {
             {/* Auto-calculated Sale Price Preview */}
             <div className="p-3.5 rounded-[4px] bg-beige/60 border border-gold/30 flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-bold text-espresso">Auto-Calculated Sale Price:</span>
-              <span className="font-bold text-gold-dark text-sm tabular-nums">
+              <span className="font-bold text-price text-sm tabular-nums">
                 {autoSalePrice ? (
                   <>
                     {formatINR(autoSalePrice)}{' '}
@@ -640,7 +640,7 @@ export function AdminProductFormPage() {
                     onClick={() => toggleColor(col)}
                     className={`px-2.5 py-1 rounded-[4px] text-[11px] font-bold border transition-colors ${
                       selected
-                        ? 'bg-gold-dark text-cream border-gold-dark'
+                        ? 'bg-primary text-white border-primary'
                         : 'bg-cream text-espresso border-border hover:border-gold'
                     }`}
                   >

@@ -46,21 +46,21 @@ export function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-cream flex flex-col justify-between">
-      {/* Top thin gold bar */}
-      <div className="h-1 bg-admin-gold-gradient" aria-hidden="true" />
+    <div className="min-h-screen bg-surface-soft flex flex-col justify-between">
+      {/* Top thin black bar */}
+      <div className="h-1 bg-primary" aria-hidden="true" />
 
       <div className="flex-1 flex items-center justify-center p-4 sm:p-6">
         <div className="w-full max-w-[440px]">
-          {/* Luxury Dark Header Card */}
-          <div className="bg-admin-sidebar text-cream rounded-t-[8px] px-8 pt-9 pb-7 text-center border border-black/40 border-b-0">
+          {/* Monochrome Dark Header Card */}
+          <div className="bg-admin-sidebar text-white rounded-t-[8px] px-8 pt-9 pb-7 text-center border border-black/40 border-b-0">
             <div className="inline-flex justify-center">
               <BrandLogo variant="admin" />
             </div>
-            <p className="mt-4 text-[11px] uppercase tracking-[0.22em] text-gold-light font-bold">
+            <p className="mt-4 text-[11px] uppercase tracking-[0.22em] text-[#E0E0E0] font-bold">
               Admin Management Portal
             </p>
-            <p className="mt-1.5 text-xs text-cream/65">
+            <p className="mt-1.5 text-xs text-[#BDBDBD]">
               Sign in with your administrator credentials to manage orders, catalog, and store settings.
             </p>
           </div>
@@ -138,7 +138,7 @@ export function AdminLoginPage() {
             {error && (
               <div
                 role="alert"
-                className="p-3 rounded-[4px] bg-error/10 border border-error/30 text-xs font-bold text-error"
+                className="p-3 rounded-[4px] bg-error-bg border border-error/25 text-xs font-bold text-error"
               >
                 {error}
               </div>

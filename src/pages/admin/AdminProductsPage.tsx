@@ -267,7 +267,7 @@ export function AdminProductsPage() {
               <button
                 type="button"
                 onClick={() => handleBulkStatus(true)}
-                className="px-3 py-1.5 rounded-[4px] bg-success/12 text-success border border-success/30 font-bold hover:bg-success/20"
+                className="px-3 py-1.5 rounded-[4px] bg-beige text-[#333333] border border-border-strong font-bold hover:border-gold"
               >
                 Activate Selected
               </button>
@@ -286,7 +286,7 @@ export function AdminProductsPage() {
                     label: `${selectedIds.size} selected products`,
                   })
                 }
-                className="px-3 py-1.5 rounded-[4px] bg-error/12 text-error border border-error/30 font-bold hover:bg-error/20"
+                className="px-3 py-1.5 rounded-[4px] bg-error-bg text-error border border-error/25 font-bold hover:border-error/50"
               >
                 Delete Selected
               </button>
@@ -318,7 +318,7 @@ export function AdminProductsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-cream/80 border-b border-border text-[11px] uppercase tracking-wider text-muted">
+                <tr className="bg-beige border-b border-border text-[11px] uppercase tracking-wider text-muted">
                   <th className="py-3 px-4 w-10">
                     <button
                       type="button"
@@ -348,7 +348,7 @@ export function AdminProductsPage() {
                   const isLow = prod.stock <= prod.low_stock_alert;
                   const checked = selectedIds.has(prod.id);
                   return (
-                    <tr key={prod.id} className="hover:bg-cream/40 transition-colors">
+                    <tr key={prod.id} className="hover:bg-surface-soft transition-colors">
                       <td className="py-3 px-4">
                         <button
                           type="button"
@@ -408,23 +408,21 @@ export function AdminProductsPage() {
                       <td className="py-3 px-3 tabular-nums">
                         {prod.sale_price ? (
                           <div>
-                            <span className="font-bold text-espresso">{formatINR(prod.sale_price)}</span>
+                            <span className="font-bold text-price">{formatINR(prod.sale_price)}</span>
                             <span className="block text-[11px] text-muted line-through">
                               {formatINR(prod.price)}
                             </span>
                           </div>
                         ) : (
-                          <span className="font-bold text-espresso">{formatINR(prod.price)}</span>
+                          <span className="font-bold text-price">{formatINR(prod.price)}</span>
                         )}
                       </td>
                       <td className="py-3 px-3 tabular-nums">
                         <span
                           className={`inline-flex px-2 py-0.5 rounded-[4px] font-bold ${
-                            prod.stock === 0
-                              ? 'bg-error/15 text-error'
-                              : isLow
-                                ? 'bg-beige text-gold-dark border border-gold/40'
-                                : 'bg-success/12 text-success'
+                            prod.stock === 0 || isLow
+                              ? 'bg-error-bg text-error border border-error/25'
+                              : 'bg-beige text-[#333333] border border-border-strong'
                           }`}
                         >
                           {prod.stock === 0 ? 'Out of stock' : `${prod.stock} in stock`}

@@ -164,7 +164,7 @@ export function CartPage() {
                             <p className="text-xs text-muted mt-0.5">Size: {item.size}</p>
                           )}
                         </div>
-                        <p className="text-sm sm:text-base font-bold text-espresso tabular-nums shrink-0">
+                        <p className="text-sm sm:text-base font-bold text-price tabular-nums shrink-0">
                           {formatINR(lineTotal)}
                         </p>
                       </div>
@@ -279,7 +279,7 @@ export function CartPage() {
                     <span className="text-muted">
                       Subtotal ({cartCount} {cartCount === 1 ? 'item' : 'items'})
                     </span>
-                    <span className="font-bold text-espresso tabular-nums">
+                    <span className="font-bold text-price tabular-nums">
                       {formatINR(cartSubtotal)}
                     </span>
                   </div>
@@ -301,12 +301,12 @@ export function CartPage() {
 
                 <div className="flex justify-between items-baseline text-lg font-bold text-espresso">
                   <span>Total</span>
-                  <span data-testid="cart-total" className="tabular-nums">
+                  <span data-testid="cart-total" className="text-price tabular-nums">
                     {formatINR(total)}
                   </span>
                 </div>
 
-                <p className="flex items-start gap-2 text-xs text-muted bg-cream border border-border rounded-[4px] p-3">
+                <p className="flex items-start gap-2 text-xs text-muted bg-beige border border-border rounded-[4px] p-3">
                   <Info className="w-4 h-4 text-gold-dark shrink-0 mt-0.5" aria-hidden="true" />
                   <span>
                     Free delivery in Tamil Nadu; extra shipping charges apply for other states. UPI

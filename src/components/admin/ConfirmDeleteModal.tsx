@@ -36,7 +36,7 @@ export function ConfirmDeleteModal({
       <div className="relative z-10 w-full max-w-md bg-card border border-border rounded-[6px] p-6 shadow-[var(--shadow-dropdown)] space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-full bg-error/10 text-error inline-flex items-center justify-center shrink-0">
+            <span className="w-9 h-9 rounded-full bg-error-bg text-error inline-flex items-center justify-center shrink-0">
               <AlertTriangle className="w-5 h-5" aria-hidden="true" />
             </span>
             <h2 id="confirm-delete-title" className="font-serif text-2xl font-medium text-espresso">

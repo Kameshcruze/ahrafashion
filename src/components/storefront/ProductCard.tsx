@@ -97,8 +97,8 @@ export function ProductCard({ product, showAddToCart = true }: ProductCardProps)
           aria-pressed={wishlisted}
           className={`absolute top-2.5 right-2.5 w-9 h-9 rounded-full flex items-center justify-center transition-colors shadow-xs ${
             wishlisted
-              ? 'bg-primary text-cream'
-              : 'bg-card/90 text-espresso hover:bg-card hover:text-gold-dark'
+              ? 'bg-gold text-white'
+              : 'bg-white text-primary hover:bg-beige'
           }`}
         >
           <Heart
@@ -110,7 +110,7 @@ export function ProductCard({ product, showAddToCart = true }: ProductCardProps)
 
         {/* Subtle Stock Indicator */}
         {isOutOfStock && (
-          <div className="absolute inset-x-0 bottom-0 bg-chocolate/85 text-cream text-[11px] font-bold tracking-[0.12em] uppercase text-center py-1.5">
+          <div className="absolute inset-x-0 bottom-0 bg-primary/90 text-white text-[11px] font-bold tracking-[0.12em] uppercase text-center py-1.5">
             Out of Stock
           </div>
         )}
@@ -136,7 +136,7 @@ export function ProductCard({ product, showAddToCart = true }: ProductCardProps)
           </Link>
 
           <div className="mt-1.5 flex items-baseline justify-center gap-2 tabular-nums">
-            <span className="text-sm font-bold text-espresso">{formatINR(displayPrice)}</span>
+            <span className="text-sm font-bold text-price">{formatINR(displayPrice)}</span>
             {hasDiscount && (
               <span className="text-xs text-muted line-through">{formatINR(product.price)}</span>
             )}
@@ -151,7 +151,7 @@ export function ProductCard({ product, showAddToCart = true }: ProductCardProps)
             className={`mt-3 w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-[4px] text-xs font-bold transition-colors whitespace-nowrap ${
               isOutOfStock
                 ? 'bg-beige text-muted cursor-not-allowed'
-                : 'bg-gold-dark text-cream hover:bg-primary'
+                : 'bg-primary text-white hover:bg-gold'
             }`}
           >
             <ShoppingCart className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />

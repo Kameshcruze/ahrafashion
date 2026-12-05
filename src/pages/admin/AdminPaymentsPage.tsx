@@ -151,13 +151,13 @@ export function AdminPaymentsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-card border border-border rounded-[6px] p-5 shadow-[var(--shadow-card)]">
           <p className="text-xs font-bold uppercase tracking-[0.08em] text-muted">Verified UPI Collected</p>
-          <p className="mt-1.5 font-serif text-3xl font-semibold text-success tabular-nums">
+          <p className="mt-1.5 font-serif text-3xl font-bold text-price tabular-nums">
             {formatINR(totalCollected)}
           </p>
         </div>
         <div className="bg-card border border-border rounded-[6px] p-5 shadow-[var(--shadow-card)]">
           <p className="text-xs font-bold uppercase tracking-[0.08em] text-muted">Awaiting UPI Confirmation</p>
-          <p className="mt-1.5 font-serif text-3xl font-semibold text-gold-dark tabular-nums">
+          <p className="mt-1.5 font-serif text-3xl font-bold text-price tabular-nums">
             {formatINR(totalPending)}
           </p>
         </div>
@@ -194,7 +194,7 @@ export function AdminPaymentsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-cream/80 border-b border-border text-[11px] uppercase tracking-wider text-muted">
+                  <tr className="bg-beige border-b border-border text-[11px] uppercase tracking-wider text-muted">
                     <th className="py-3 px-4 font-bold">Order</th>
                     <th className="py-3 px-3 font-bold">Customer</th>
                     <th className="py-3 px-3 font-bold">Amount</th>
@@ -207,7 +207,7 @@ export function AdminPaymentsPage() {
                     const isPaid = ord.payment_status === 'Paid';
                     const isMarking = markingId === ord.id;
                     return (
-                      <tr key={ord.id} className="hover:bg-cream/40">
+                      <tr key={ord.id} className="hover:bg-surface-soft">
                         <td className="py-3 px-4">
                           <p className="font-bold text-espresso">{ord.order_code}</p>
                           <div className="mt-1">
@@ -218,7 +218,7 @@ export function AdminPaymentsPage() {
                           <p className="font-bold text-espresso">{ord.customer_name}</p>
                           <p className="text-[11px] text-muted tabular-nums">+91 {ord.phone}</p>
                         </td>
-                        <td className="py-3 px-3 font-bold text-espresso tabular-nums">
+                        <td className="py-3 px-3 font-bold text-price tabular-nums">
                           {formatINR(ord.total)}
                         </td>
                         <td className="py-3 px-3">

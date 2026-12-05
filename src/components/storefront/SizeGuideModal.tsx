@@ -47,7 +47,7 @@ export function SizeGuideModal({ isOpen, onClose, category }: SizeGuideModalProp
     >
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-espresso/50 backdrop-blur-[2px]"
+        className="fixed inset-0 bg-black/50 backdrop-blur-[2px]"
         aria-hidden="true"
       />
       <div className="relative z-10 w-full max-w-lg bg-card border border-border rounded-[6px] shadow-[var(--shadow-dropdown)] overflow-hidden">

@@ -146,7 +146,7 @@ export function AdminInventoryPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-cream/80 border-b border-border text-[11px] uppercase tracking-wider text-muted">
+                <tr className="bg-beige border-b border-border text-[11px] uppercase tracking-wider text-muted">
                   <th className="py-3 px-4 font-bold">Product</th>
                   <th className="py-3 px-3 font-bold">SKU</th>
                   <th className="py-3 px-3 font-bold">Status</th>
@@ -168,7 +168,7 @@ export function AdminInventoryPage() {
                   const isSaving = savingId === prod.id;
 
                   return (
-                    <tr key={prod.id} className="hover:bg-cream/40">
+                    <tr key={prod.id} className="hover:bg-surface-soft">
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-11 rounded-[4px] overflow-hidden bg-cream border border-border shrink-0">
@@ -186,11 +186,9 @@ export function AdminInventoryPage() {
                       <td className="py-3 px-3">
                         <span
                           className={`inline-flex px-2 py-0.5 rounded-[4px] font-bold ${
-                            prod.stock === 0
-                              ? 'bg-error/15 text-error'
-                              : prod.stock <= prod.low_stock_alert
-                                ? 'bg-beige text-gold-dark border border-gold/40'
-                                : 'bg-success/12 text-success'
+                            prod.stock <= prod.low_stock_alert
+                              ? 'bg-error-bg text-error border border-error/25'
+                              : 'bg-beige text-[#333333] border border-border-strong'
                           }`}
                         >
                           {prod.stock === 0

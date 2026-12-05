@@ -83,7 +83,7 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
     >
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-espresso/45 backdrop-blur-[2px]"
+        className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
         aria-hidden="true"
       />
 
@@ -194,7 +194,7 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-bold text-espresso truncate">{item.name}</p>
                         <p className="text-xs text-muted mt-0.5">{item.subcategoryName}</p>
-                        <p className="text-xs font-bold text-primary mt-1 tabular-nums">
+                        <p className="text-xs font-bold text-price mt-1 tabular-nums">
                           {formatINR(getDisplayPrice(item))}
                         </p>
                       </div>

@@ -179,7 +179,7 @@ export function AdminReportsPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="bg-cream/80 border-b border-border text-[11px] uppercase tracking-wider text-muted">
+                      <tr className="bg-beige border-b border-border text-[11px] uppercase tracking-wider text-muted">
                         <th className="py-3 px-4 font-bold">Product</th>
                         <th className="py-3 px-3 font-bold">SKU</th>
                         <th className="py-3 px-3 font-bold">Units</th>
@@ -188,11 +188,11 @@ export function AdminReportsPage() {
                     </thead>
                     <tbody className="divide-y divide-border/60">
                       {reports.top_products.map((p) => (
-                        <tr key={p.sku} className="hover:bg-cream/40">
+                        <tr key={p.sku} className="hover:bg-surface-soft">
                           <td className="py-3 px-4 font-bold text-espresso">{p.name}</td>
                           <td className="py-3 px-3 font-mono text-[11px] text-muted">{p.sku}</td>
                           <td className="py-3 px-3 tabular-nums text-muted">{p.units_sold}</td>
-                          <td className="py-3 px-4 font-bold text-espresso text-right tabular-nums">
+                          <td className="py-3 px-4 font-bold text-price text-right tabular-nums">
                             {formatINR(p.revenue)}
                           </td>
                         </tr>
@@ -214,7 +214,7 @@ export function AdminReportsPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="bg-cream/80 border-b border-border text-[11px] uppercase tracking-wider text-muted">
+                      <tr className="bg-beige border-b border-border text-[11px] uppercase tracking-wider text-muted">
                         <th className="py-3 px-4 font-bold">Month</th>
                         <th className="py-3 px-3 font-bold">Paid Orders</th>
                         <th className="py-3 px-4 font-bold text-right">Revenue</th>
@@ -222,10 +222,10 @@ export function AdminReportsPage() {
                     </thead>
                     <tbody className="divide-y divide-border/60">
                       {reports.sales_by_month.map((m) => (
-                        <tr key={m.month} className="hover:bg-cream/40">
+                        <tr key={m.month} className="hover:bg-surface-soft">
                           <td className="py-3 px-4 font-bold text-espresso">{m.month}</td>
                           <td className="py-3 px-3 tabular-nums text-muted">{m.orders}</td>
-                          <td className="py-3 px-4 font-bold text-espresso text-right tabular-nums">
+                          <td className="py-3 px-4 font-bold text-price text-right tabular-nums">
                             {formatINR(m.revenue)}
                           </td>
                         </tr>

@@ -496,13 +496,13 @@ export async function generateDiagnosticTestImageFile(): Promise<File> {
     throw new Error('Could not initialize canvas for test image.');
   }
 
-  // Brand-styled 100x100 swatch (warm ivory + espresso + gold frame)
-  ctx.fillStyle = '#F7F3EC';
+  // Brand-styled 100x100 swatch (white + black frame)
+  ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, 100, 100);
-  ctx.strokeStyle = '#C9A86A';
+  ctx.strokeStyle = '#1A1A1A';
   ctx.lineWidth = 6;
   ctx.strokeRect(8, 8, 84, 84);
-  ctx.fillStyle = '#4A2C2A';
+  ctx.fillStyle = '#0D0D0D';
   ctx.font = 'bold 16px serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
