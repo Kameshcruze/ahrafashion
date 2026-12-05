@@ -8,7 +8,6 @@ import {
   Package,
   Plus,
   ShoppingBag,
-  Sparkles,
   Tag,
   TrendingUp,
   Users,
@@ -425,7 +424,6 @@ export function AdminDashboardPage() {
             <div className="h-36 relative overflow-hidden bg-gradient-to-br from-[#0D0D0D] via-[#1A1A1A] to-[#2B2B2B] p-5 flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#E0E0E0]">
-                  <Sparkles className="w-3 h-3" aria-hidden="true" />
                   <span>AHRA Atelier · Tamil Nadu</span>
                 </span>
               </div>
