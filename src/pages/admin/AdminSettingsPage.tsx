@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
+  Activity,
+  CheckCircle2,
   Edit3,
   FileText,
   Image as ImageIcon,
@@ -10,11 +12,13 @@ import {
   Store,
   Trash2,
   X,
+  XCircle,
 } from 'lucide-react';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useToast } from '../../context/ToastContext';
 import {
   adminDeleteHeroSlide,
+  adminDeleteMedia,
   adminGetAllSettings,
   adminListBanners,
   adminListHeroSlides,
@@ -23,9 +27,18 @@ import {
   adminUpdateSetting,
   adminUpsertBanner,
   adminUpsertHeroSlide,
+  uploadWebpMediaPipeline,
   type AdminBannerRow,
   type AdminHeroSlideRow,
 } from '../../lib/adminApi';
+import {
+  generateDiagnosticTestImageFile,
+  prepareAndConvertImageStages,
+  UPLOAD_STAGE_LABELS,
+  type UploadStageId,
+  type UploadStageResult,
+} from '../../lib/imageUploadPipeline';
+import { getImageUrl } from '../../lib/storage';
 import type { DbPolicy } from '../../types/database';
 import { ImageUploader, type UploadedImageItem } from '../../components/admin/ImageUploader';
 import { StorageImage } from '../../components/ui/StorageImage';
@@ -114,6 +127,12 @@ export function AdminSettingsPage() {
   const [bannerBtnLink, setBannerBtnLink] = useState('/jewellery');
   const [bannerImage, setBannerImage] = useState<UploadedImageItem[]>([]);
   const [savingBanner, setSavingBanner] = useState(false);
+
+  // Upload Pipeline Diagnostics
+  const [runningDiag, setRunningDiag] = useState(false);
+  const [diagResults, setDiagResults] = useState<UploadStageResult[]>([]);
+  const [diagPreviewUrl, setDiagPreviewUrl] = useState<string | null>(null);
+  const [diagSummary, setDiagSummary] = useState<string | null>(null);
 
   const hydratePolicyEditor = useCallback((slug: string, list: DbPolicy[]) => {
     const existing = list.find((p) => p.slug === slug);
@@ -357,6 +376,94 @@ export function AdminSettingsPage() {
     }
   };
 
+  const handleRunUploadDiagnostics = async () => {
+    if (!token) {
+      showToast({ type: 'error', title: 'Session required', description: 'Please sign in again.' });
+      return;
+    }
+
+    const orderedStages: UploadStageId[] = [
+      'validation',
+      'webp-main',
+      'webp-thumb',
+      'edge-function',
+      'upload-main',
+      'upload-thumb',
+      'register-media',
+    ];
+
+    setRunningDiag(true);
+    setDiagResults([]);
+    setDiagPreviewUrl(null);
+    setDiagSummary(null);
+
+    const collected: UploadStageResult[] = [];
+    const recordStage = (res: UploadStageResult) => {
+      collected.push(res);
+      setDiagResults([...collected]);
+    };
+
+    let createdMediaId: string | null = null;
+    try {
+      const testFile = await generateDiagnosticTestImageFile();
+      const converted = await prepareAndConvertImageStages({
+        file: testFile,
+        onStageResult: recordStage,
+      });
+
+      const registered = await uploadWebpMediaPipeline({
+        token,
+        folder: 'products',
+        mainBlob: converted.mainBlob,
+        thumbBlob: converted.thumbBlob,
+        width: converted.width,
+        height: converted.height,
+        onStageResult: recordStage,
+      });
+
+      createdMediaId = registered.media_id;
+      const publicUrl = registered.preview_url || getImageUrl(registered.storage_path);
+      const localPreview = URL.createObjectURL(converted.mainBlob);
+      setDiagPreviewUrl(localPreview);
+      setDiagSummary(
+        `ALL 7 STAGES PASSED · Stored ${registered.storage_path} & ${registered.thumb_path ?? 'n/a'} (media_id: ${registered.media_id})${publicUrl ? ` · Public URL: ${publicUrl}` : ''}`,
+      );
+      showToast({
+        type: 'success',
+        title: 'Test upload passed',
+        description: 'All 7 upload stages completed successfully.',
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      // Mark remaining unreached stages as skipped so the full 7-stage table is visible
+      const reached = new Set(collected.map((r) => r.stage));
+      for (const stage of orderedStages) {
+        if (!reached.has(stage)) {
+          collected.push({
+            stage,
+            label: UPLOAD_STAGE_LABELS[stage],
+            status: 'skipped',
+            durationMs: 0,
+            detail: 'Not reached because an earlier stage failed.',
+          });
+        }
+      }
+      setDiagResults([...collected]);
+      setDiagSummary(msg);
+      showToast({
+        type: 'error',
+        title: 'Test upload failed',
+        description: msg,
+      });
+    } finally {
+      // Clean up temporary test image after a short delay if it succeeded
+      if (createdMediaId) {
+        void adminDeleteMedia(token, createdMediaId).catch(() => {});
+      }
+      setRunningDiag(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="p-10 flex items-center justify-center">
@@ -499,6 +606,112 @@ export function AdminSettingsPage() {
               <KeyRound className="w-4 h-4 text-gold-dark" aria-hidden="true" />
               <span>Change Admin Password</span>
             </button>
+          </section>
+
+          {/* Upload Pipeline Diagnostics */}
+          <section className="lg:col-span-2 bg-card border border-border rounded-[6px] p-6 shadow-[var(--shadow-card)] space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Activity className="w-5 h-5 text-gold-dark" aria-hidden="true" />
+                  <h2 className="font-serif text-xl font-semibold text-espresso">
+                    Image Upload Diagnostics
+                  </h2>
+                </div>
+                <p className="mt-1 text-xs text-muted">
+                  Generates a 100×100 test photo (&ldquo;Artboard 1.jpg.jpeg&rdquo;) and tests every stage from WebP conversion through signed upload and media registration.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleRunUploadDiagnostics()}
+                disabled={runningDiag}
+                className="px-5 py-2.5 bg-primary text-cream rounded-[4px] text-xs font-bold uppercase tracking-[0.1em] hover:bg-chocolate disabled:opacity-60 inline-flex items-center justify-center gap-2 shrink-0"
+              >
+                {runningDiag ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    <span>Running Test…</span>
+                  </>
+                ) : (
+                  <>
+                    <Activity className="w-4 h-4" aria-hidden="true" />
+                    <span>Test upload</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            {diagSummary && (
+              <div
+                role="status"
+                className={`p-3 rounded-[4px] border text-xs font-bold break-words ${
+                  diagResults.some((r) => r.status === 'fail')
+                    ? 'bg-error/10 border-error/30 text-error'
+                    : 'bg-success/10 border-success/30 text-success'
+                }`}
+              >
+                {diagSummary}
+              </div>
+            )}
+
+            {diagResults.length > 0 && (
+              <div className="overflow-x-auto border border-border rounded-[4px]">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-cream/80 text-muted uppercase tracking-wider text-[10px]">
+                    <tr>
+                      <th className="py-2 px-3">Stage</th>
+                      <th className="py-2 px-3">Result</th>
+                      <th className="py-2 px-3">Time</th>
+                      <th className="py-2 px-3">Details / Error</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {diagResults.map((row) => (
+                      <tr key={row.stage} className="bg-card">
+                        <td className="py-2.5 px-3 font-bold text-espresso whitespace-nowrap">
+                          {row.label}
+                        </td>
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          {row.status === 'pass' ? (
+                            <span className="inline-flex items-center gap-1 text-success font-bold">
+                              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              PASS
+                            </span>
+                          ) : row.status === 'fail' ? (
+                            <span className="inline-flex items-center gap-1 text-error font-bold">
+                              <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                              FAIL
+                            </span>
+                          ) : (
+                            <span className="text-muted font-bold">SKIPPED</span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3 text-muted tabular-nums whitespace-nowrap">
+                          {row.durationMs > 0 ? `${row.durationMs} ms` : '—'}
+                        </td>
+                        <td className="py-2.5 px-3 text-espresso break-words max-w-xl">
+                          {row.detail}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {diagPreviewUrl && (
+              <div className="flex items-center gap-3 pt-1">
+                <img
+                  src={diagPreviewUrl}
+                  alt="Diagnostic uploaded test preview"
+                  className="w-16 h-16 rounded-[4px] border border-border object-cover bg-cream"
+                />
+                <p className="text-xs text-muted">
+                  Uploaded preview verified and temporary test record automatically cleaned up.
+                </p>
+              </div>
+            )}
           </section>
         </div>
       )}

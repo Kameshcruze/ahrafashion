@@ -30,6 +30,15 @@ import {
 } from '../data/seedCatalog';
 import { calculateAutoSalePrice, slugifyText } from '../utils/adminHelpers';
 import { classifyAdminLoginError, toFriendlyErrorMessage } from '../utils/friendlyErrors';
+import {
+  extractEdgeFunctionError,
+  logUploadStageError,
+  sanitizeSignedStoragePath,
+  UPLOAD_STAGE_LABELS,
+  UploadStageError,
+  type UploadErrorDetails,
+  type UploadStageResult,
+} from './imageUploadPipeline';
 
 export const ADMIN_SESSION_STORAGE_KEY = 'ahra_admin_session_v1';
 export const ADMIN_SESSION_EXPIRED_EVENT = 'ahra:admin-session-expired';
@@ -714,6 +723,7 @@ export async function adminLogin(username: string, password: string): Promise<Ad
   }
 
   if (isSupabaseConfigured && supabase) {
+    const isDev = Boolean((import.meta as { env?: { DEV?: boolean } }).env?.DEV);
     let rpcResult: Awaited<ReturnType<typeof supabase.rpc>>;
     try {
       rpcResult = await supabase.rpc('admin_login', {
@@ -722,21 +732,45 @@ export async function adminLogin(username: string, password: string): Promise<Ad
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
-      throw new Error(classifyAdminLoginError({ message: msg }));
+      if (isDev) {
+        console.error('[admin_login] network exception:', err);
+      }
+      throw new Error(classifyAdminLoginError({ message: msg }, { isDev }));
     }
 
     const { data, error, status } = rpcResult;
     if (error) {
-      throw new Error(
-        classifyAdminLoginError({
+      if (isDev) {
+        console.error('[admin_login] RPC error:', {
+          status,
           code: error.code,
           message: error.message,
-          status,
-        }),
+          details: error.details,
+          hint: error.hint,
+        });
+      }
+      throw new Error(
+        classifyAdminLoginError(
+          {
+            code: error.code,
+            message: error.message,
+            details: error.details,
+            hint: error.hint,
+            status,
+          },
+          { isDev },
+        ),
       );
     }
     if (!data || typeof data !== 'object' || !('token' in data)) {
-      throw new Error('Unable to sign in right now. Please try again shortly.');
+      if (isDev) {
+        console.error('[admin_login] unexpected RPC payload:', { status, data });
+      }
+      throw new Error(
+        isDev
+          ? `Admin login failed [HTTP ${status}]: Unexpected empty or malformed response payload.`
+          : 'Unable to sign in right now. Please try again shortly.',
+      );
     }
     return data as AdminLoginResult;
   }
@@ -1923,17 +1957,47 @@ export async function uploadWebpMediaPipeline(params: {
   width: number;
   height: number;
   onProgress?: (percent: number, stage: string) => void;
+  onStageResult?: (result: UploadStageResult) => void;
 }): Promise<RegisteredMediaItem> {
-  const { token, folder, mainBlob, thumbBlob, width, height, onProgress } = params;
+  const { token, folder, mainBlob, thumbBlob, width, height, onProgress, onStageResult } = params;
 
   if (isSupabaseConfigured && supabase) {
-    onProgress?.(35, 'Preparing upload…');
-    const { data: signedData, error: fnError } = await supabase.functions.invoke<SignUploadResponse>(
-      'admin-upload',
-      {
+    // Stage (d): Request signed upload URLs from "admin-upload" Edge Function
+    const tEdgeStart = performance.now();
+    let bucketName = 'ahra-media';
+    let mainStoragePath = '';
+    let mainUploadToken = '';
+    let thumbStoragePath: string | null = null;
+    let thumbUploadToken: string | null = null;
+
+    try {
+      onProgress?.(40, 'Requesting signed upload URL…');
+      if (!token || !token.trim()) {
+        throw new UploadStageError({
+          stage: 'edge-function',
+          stageLabel: UPLOAD_STAGE_LABELS['edge-function'],
+          status: 401,
+          code: '42501',
+          message: 'Missing admin session token in sessionStorage. Please sign in again.',
+        });
+      }
+
+      const { data: rawSignedData, error: fnError } = await supabase.functions.invoke<
+        SignUploadResponse & {
+          path?: string;
+          token?: string;
+          thumb?: {
+            thumb_path?: string;
+            path?: string;
+            signed_url?: string;
+            upload_token?: string;
+            token?: string;
+          } | null;
+        }
+      >('admin-upload', {
         body: {
           action: 'sign-upload',
-          token,
+          token: token.trim(),
           folder,
           contentType: 'image/webp',
           sizeBytes: mainBlob.size,
@@ -1941,92 +2005,366 @@ export async function uploadWebpMediaPipeline(params: {
           thumbSizeBytes: thumbBlob.size,
         },
         headers: {
-          'x-admin-token': token,
+          'x-admin-token': token.trim(),
         },
-      },
-    );
-
-    if (fnError || !signedData) {
-      const msg = fnError?.message || '';
-      if (isAuthErrorMessage(msg)) {
-        handleSupabaseRpcError({ message: msg, code: '42501' });
-      }
-      throw new Error(
-        toFriendlyErrorMessage(msg, 'Unable to upload photo right now. Please try again.'),
-      );
-    }
-
-    onProgress?.(60, 'Uploading photo…');
-    const { error: mainUploadErr } = await supabase.storage
-      .from(signedData.bucket || 'ahra-media')
-      .uploadToSignedUrl(signedData.storage_path, signedData.upload_token, mainBlob, {
-        contentType: 'image/webp',
-        upsert: false,
       });
 
-    if (mainUploadErr) {
-      throw new Error(
-        toFriendlyErrorMessage(mainUploadErr.message, 'Unable to upload photo. Please try again.'),
-      );
+      if (fnError || !rawSignedData) {
+        const extracted = await extractEdgeFunctionError(fnError);
+        if (extracted.status === 401 || isAuthErrorMessage(extracted.message)) {
+          if (typeof window !== 'undefined') {
+            window.sessionStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
+            window.dispatchEvent(new CustomEvent(ADMIN_SESSION_EXPIRED_EVENT));
+          }
+        }
+        throw new UploadStageError({
+          stage: 'edge-function',
+          stageLabel: UPLOAD_STAGE_LABELS['edge-function'],
+          status: extracted.status,
+          code: extracted.code,
+          message: extracted.message,
+          details: extracted.details,
+          hint: extracted.hint,
+          raw: fnError,
+        });
+      }
+
+      bucketName = (rawSignedData.bucket || 'ahra-media').trim() || 'ahra-media';
+      mainStoragePath = sanitizeSignedStoragePath(rawSignedData.storage_path || rawSignedData.path);
+      mainUploadToken = (rawSignedData.upload_token || rawSignedData.token || '').trim();
+      if (!mainUploadToken) {
+        throw new Error('Edge Function did not return an upload token for the main image.');
+      }
+
+      if (rawSignedData.thumb) {
+        thumbStoragePath = sanitizeSignedStoragePath(
+          rawSignedData.thumb.thumb_path || rawSignedData.thumb.path,
+        );
+        thumbUploadToken = (
+          rawSignedData.thumb.upload_token ||
+          rawSignedData.thumb.token ||
+          ''
+        ).trim();
+        if (!thumbUploadToken) {
+          throw new Error('Edge Function did not return an upload token for the thumbnail.');
+        }
+      }
+
+      onStageResult?.({
+        stage: 'edge-function',
+        label: UPLOAD_STAGE_LABELS['edge-function'],
+        status: 'pass',
+        durationMs: Math.round(performance.now() - tEdgeStart),
+        detail: `Signed paths ready in "${bucketName}": ${mainStoragePath}${thumbStoragePath ? ` + ${thumbStoragePath}` : ''}`,
+      });
+    } catch (err) {
+      const stageErr =
+        err instanceof UploadStageError
+          ? err
+          : new UploadStageError({
+              stage: 'edge-function',
+              stageLabel: UPLOAD_STAGE_LABELS['edge-function'],
+              message: err instanceof Error ? err.message : String(err),
+              raw: err,
+            });
+      logUploadStageError({
+        stage: stageErr.stage,
+        stageLabel: stageErr.stageLabel,
+        message: stageErr.message,
+        status: stageErr.status,
+        code: stageErr.code,
+        details: stageErr.details,
+        hint: stageErr.hint,
+        raw: stageErr.raw,
+      });
+      onStageResult?.({
+        stage: 'edge-function',
+        label: UPLOAD_STAGE_LABELS['edge-function'],
+        status: 'fail',
+        durationMs: Math.round(performance.now() - tEdgeStart),
+        detail: stageErr.message,
+      });
+      throw stageErr;
     }
 
-    let thumbPath: string | null = null;
-    if (signedData.thumb) {
-      onProgress?.(78, 'Finishing upload…');
-      const { error: thumbErr } = await supabase.storage
-        .from(signedData.bucket || 'ahra-media')
-        .uploadToSignedUrl(signedData.thumb.thumb_path, signedData.thumb.upload_token, thumbBlob, {
+    // Stage (e): Upload main WebP blob directly to Storage via uploadToSignedUrl(path, token, blob)
+    const tMainUpStart = performance.now();
+    try {
+      onProgress?.(60, 'Uploading main WebP image…');
+      const { error: mainUploadErr } = await supabase.storage
+        .from(bucketName)
+        .uploadToSignedUrl(mainStoragePath, mainUploadToken, mainBlob, {
           contentType: 'image/webp',
           upsert: false,
         });
-      if (!thumbErr) {
-        thumbPath = signedData.thumb.thumb_path;
+
+      if (mainUploadErr) {
+        const storageErr = mainUploadErr as {
+          message?: string;
+          statusCode?: string | number;
+          error?: string;
+        };
+        const statusNum =
+          storageErr.statusCode != null && !Number.isNaN(Number(storageErr.statusCode))
+            ? Number(storageErr.statusCode)
+            : null;
+        throw new UploadStageError({
+          stage: 'upload-main',
+          stageLabel: UPLOAD_STAGE_LABELS['upload-main'],
+          status: statusNum,
+          code: storageErr.error ?? null,
+          message: storageErr.message || 'Storage rejected main image upload.',
+          details: `bucket=${bucketName}, path=${mainStoragePath}, size=${mainBlob.size}, type=${mainBlob.type}`,
+          raw: mainUploadErr,
+        });
       }
+
+      onStageResult?.({
+        stage: 'upload-main',
+        label: UPLOAD_STAGE_LABELS['upload-main'],
+        status: 'pass',
+        durationMs: Math.round(performance.now() - tMainUpStart),
+        detail: `Uploaded ${mainStoragePath} (${mainBlob.size} bytes)`,
+      });
+    } catch (err) {
+      const stageErr =
+        err instanceof UploadStageError
+          ? err
+          : new UploadStageError({
+              stage: 'upload-main',
+              stageLabel: UPLOAD_STAGE_LABELS['upload-main'],
+              message: err instanceof Error ? err.message : String(err),
+              raw: err,
+            });
+      logUploadStageError({
+        stage: stageErr.stage,
+        stageLabel: stageErr.stageLabel,
+        message: stageErr.message,
+        status: stageErr.status,
+        code: stageErr.code,
+        details: stageErr.details,
+        hint: stageErr.hint,
+        raw: stageErr.raw,
+      });
+      onStageResult?.({
+        stage: 'upload-main',
+        label: UPLOAD_STAGE_LABELS['upload-main'],
+        status: 'fail',
+        durationMs: Math.round(performance.now() - tMainUpStart),
+        detail: stageErr.message,
+      });
+      throw stageErr;
     }
 
-    onProgress?.(90, 'Saving photo…');
-    const { data: mediaId, error: regError } = await supabase.rpc('admin_register_media', {
-      p_token: token,
-      p_storage_path: signedData.storage_path,
-      p_thumb_path: thumbPath,
-      p_width: width,
-      p_height: height,
-      p_size_bytes: mainBlob.size,
-    });
+    // Stage (f): Upload 480px WebP thumbnail via uploadToSignedUrl(thumbPath, thumbToken, thumbBlob)
+    const tThumbUpStart = performance.now();
+    let uploadedThumbPath: string | null = null;
+    try {
+      onProgress?.(78, 'Uploading 480px WebP thumbnail…');
+      if (!thumbStoragePath || !thumbUploadToken) {
+        throw new Error('Missing thumbnail signed upload path or token from admin-upload.');
+      }
 
-    if (regError || !mediaId) {
-      handleSupabaseRpcError(regError ?? { message: 'Unable to save photo. Please try again.' });
+      const { error: thumbErr } = await supabase.storage
+        .from(bucketName)
+        .uploadToSignedUrl(thumbStoragePath, thumbUploadToken, thumbBlob, {
+          contentType: 'image/webp',
+          upsert: false,
+        });
+
+      if (thumbErr) {
+        const storageErr = thumbErr as {
+          message?: string;
+          statusCode?: string | number;
+          error?: string;
+        };
+        const statusNum =
+          storageErr.statusCode != null && !Number.isNaN(Number(storageErr.statusCode))
+            ? Number(storageErr.statusCode)
+            : null;
+        throw new UploadStageError({
+          stage: 'upload-thumb',
+          stageLabel: UPLOAD_STAGE_LABELS['upload-thumb'],
+          status: statusNum,
+          code: storageErr.error ?? null,
+          message: storageErr.message || 'Storage rejected thumbnail upload.',
+          details: `bucket=${bucketName}, path=${thumbStoragePath}, size=${thumbBlob.size}, type=${thumbBlob.type}`,
+          raw: thumbErr,
+        });
+      }
+
+      uploadedThumbPath = thumbStoragePath;
+      onStageResult?.({
+        stage: 'upload-thumb',
+        label: UPLOAD_STAGE_LABELS['upload-thumb'],
+        status: 'pass',
+        durationMs: Math.round(performance.now() - tThumbUpStart),
+        detail: `Uploaded ${uploadedThumbPath} (${thumbBlob.size} bytes)`,
+      });
+    } catch (err) {
+      const stageErr =
+        err instanceof UploadStageError
+          ? err
+          : new UploadStageError({
+              stage: 'upload-thumb',
+              stageLabel: UPLOAD_STAGE_LABELS['upload-thumb'],
+              message: err instanceof Error ? err.message : String(err),
+              raw: err,
+            });
+      logUploadStageError({
+        stage: stageErr.stage,
+        stageLabel: stageErr.stageLabel,
+        message: stageErr.message,
+        status: stageErr.status,
+        code: stageErr.code,
+        details: stageErr.details,
+        hint: stageErr.hint,
+        raw: stageErr.raw,
+      });
+      onStageResult?.({
+        stage: 'upload-thumb',
+        label: UPLOAD_STAGE_LABELS['upload-thumb'],
+        status: 'fail',
+        durationMs: Math.round(performance.now() - tThumbUpStart),
+        detail: stageErr.message,
+      });
+      throw stageErr;
     }
 
-    onProgress?.(100, 'Uploaded');
-    return {
-      media_id: String(mediaId),
-      storage_path: signedData.storage_path,
-      thumb_path: thumbPath,
-      width,
-      height,
-      size_bytes: mainBlob.size,
-    };
+    // Stage (g): Register uploaded media row in Postgres via admin_register_media RPC
+    const tRegStart = performance.now();
+    try {
+      onProgress?.(92, 'Registering photo in media library…');
+      const { data: mediaId, error: regError, status: regStatus } = await supabase.rpc(
+        'admin_register_media',
+        {
+          p_token: token.trim(),
+          p_storage_path: mainStoragePath,
+          p_thumb_path: uploadedThumbPath,
+          p_width: width,
+          p_height: height,
+          p_size_bytes: mainBlob.size,
+        },
+      );
+
+      if (regError || !mediaId) {
+        const errDetails: UploadErrorDetails = {
+          stage: 'register-media',
+          stageLabel: UPLOAD_STAGE_LABELS['register-media'],
+          status: regStatus ?? null,
+          code: regError?.code ?? null,
+          message: regError?.message || 'admin_register_media did not return a media ID.',
+          details: regError?.details ?? null,
+          hint: regError?.hint ?? null,
+          raw: regError,
+        };
+        if (regError && (regError.code === '42501' || isAuthErrorMessage(regError.message))) {
+          if (typeof window !== 'undefined') {
+            window.sessionStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
+            window.dispatchEvent(new CustomEvent(ADMIN_SESSION_EXPIRED_EVENT));
+          }
+        }
+        throw new UploadStageError(errDetails);
+      }
+
+      onStageResult?.({
+        stage: 'register-media',
+        label: UPLOAD_STAGE_LABELS['register-media'],
+        status: 'pass',
+        durationMs: Math.round(performance.now() - tRegStart),
+        detail: `Registered media_id=${String(mediaId)}`,
+      });
+
+      onProgress?.(100, 'Uploaded');
+      return {
+        media_id: String(mediaId),
+        storage_path: mainStoragePath,
+        thumb_path: uploadedThumbPath,
+        width,
+        height,
+        size_bytes: mainBlob.size,
+      };
+    } catch (err) {
+      const stageErr =
+        err instanceof UploadStageError
+          ? err
+          : new UploadStageError({
+              stage: 'register-media',
+              stageLabel: UPLOAD_STAGE_LABELS['register-media'],
+              message: err instanceof Error ? err.message : String(err),
+              raw: err,
+            });
+      logUploadStageError({
+        stage: stageErr.stage,
+        stageLabel: stageErr.stageLabel,
+        message: stageErr.message,
+        status: stageErr.status,
+        code: stageErr.code,
+        details: stageErr.details,
+        hint: stageErr.hint,
+        raw: stageErr.raw,
+      });
+      onStageResult?.({
+        stage: 'register-media',
+        label: UPLOAD_STAGE_LABELS['register-media'],
+        status: 'fail',
+        durationMs: Math.round(performance.now() - tRegStart),
+        detail: stageErr.message,
+      });
+      throw stageErr;
+    }
   }
 
   // Preview mode simulation: stores browser-converted WebP object URL & registers media ID
   const store = assertPreviewToken(token);
-  onProgress?.(45, 'Preparing upload…');
-  await new Promise((r) => setTimeout(r, 120));
-  onProgress?.(75, 'Uploading photo…');
-  await new Promise((r) => setTimeout(r, 120));
-  onProgress?.(92, 'Saving photo…');
-
   const id = crypto.randomUUID ? crypto.randomUUID() : `media-${Date.now()}`;
   const storagePath = `${folder}/${id}.webp`;
   const thumbPath = `thumbs/${id}.webp`;
-  const previewUrl = URL.createObjectURL(mainBlob);
 
+  onProgress?.(45, 'Requesting signed upload URL…');
+  await new Promise((r) => setTimeout(r, 80));
+  onStageResult?.({
+    stage: 'edge-function',
+    label: UPLOAD_STAGE_LABELS['edge-function'],
+    status: 'pass',
+    durationMs: 80,
+    detail: `Preview signed paths: ${storagePath} + ${thumbPath}`,
+  });
+
+  onProgress?.(65, 'Uploading main WebP image…');
+  await new Promise((r) => setTimeout(r, 80));
+  onStageResult?.({
+    stage: 'upload-main',
+    label: UPLOAD_STAGE_LABELS['upload-main'],
+    status: 'pass',
+    durationMs: 80,
+    detail: `Stored ${storagePath} (${mainBlob.size} bytes)`,
+  });
+
+  onProgress?.(82, 'Uploading 480px WebP thumbnail…');
+  await new Promise((r) => setTimeout(r, 60));
+  onStageResult?.({
+    stage: 'upload-thumb',
+    label: UPLOAD_STAGE_LABELS['upload-thumb'],
+    status: 'pass',
+    durationMs: 60,
+    detail: `Stored ${thumbPath} (${thumbBlob.size} bytes)`,
+  });
+
+  onProgress?.(94, 'Registering photo in media library…');
+  const previewUrl = URL.createObjectURL(mainBlob);
   store.media.set(id, {
     id,
     storage_path: storagePath,
     thumb_path: thumbPath,
     preview_url: previewUrl,
+  });
+  onStageResult?.({
+    stage: 'register-media',
+    label: UPLOAD_STAGE_LABELS['register-media'],
+    status: 'pass',
+    durationMs: 25,
+    detail: `Registered media_id=${id}`,
   });
 
   onProgress?.(100, 'Uploaded');

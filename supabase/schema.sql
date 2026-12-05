@@ -5,6 +5,7 @@
 -- ============================================================================
 
 -- 1. EXTENSIONS
+CREATE SCHEMA IF NOT EXISTS extensions;
 CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA extensions;
 
@@ -305,6 +306,9 @@ ALTER TABLE public.settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.policies ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
 
+-- Ensure anon/authenticated can resolve public schema objects and RPCs (PostgREST returns 404 without USAGE)
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+
 -- Revoke ALL direct table privileges from anon and authenticated
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated;
@@ -436,8 +440,21 @@ END;
 $$;
 
 -- 5.2 admin_login(p_username, p_password) -> { token, expires_at, username }
--- Drop first in case an earlier schema defined admin_login(text, text) with different parameter names (e.g. p_login_id)
-DROP FUNCTION IF EXISTS public.admin_login(text, text);
+-- Drop ALL existing overloads of public.admin_login (even if parameter names/types differed, e.g. p_login_id or varchar)
+DO $$
+DECLARE
+  r record;
+BEGIN
+  FOR r IN
+    SELECT oid::regprocedure AS sig
+    FROM pg_proc
+    WHERE pronamespace = 'public'::regnamespace
+      AND proname = 'admin_login'
+  LOOP
+    EXECUTE 'DROP FUNCTION IF EXISTS ' || r.sig || ' CASCADE';
+  END LOOP;
+END
+$$;
 CREATE OR REPLACE FUNCTION public.admin_login(
   p_username text,
   p_password text
@@ -2043,6 +2060,7 @@ END;
 $$;
 
 -- 7.17 Media: admin_register_media & admin_delete_media
+DROP FUNCTION IF EXISTS public.admin_register_media(uuid, text, text, int, int, int);
 CREATE OR REPLACE FUNCTION public.admin_register_media(
   p_token uuid,
   p_storage_path text,
@@ -2074,6 +2092,7 @@ BEGIN
 END;
 $$;
 
+DROP FUNCTION IF EXISTS public.admin_delete_media(uuid, uuid);
 CREATE OR REPLACE FUNCTION public.admin_delete_media(
   p_token uuid,
   p_media_id uuid
@@ -2108,8 +2127,10 @@ BEGIN
 END;
 $$;
 
--- Grant EXECUTE on public & admin RPCs to anon/authenticated
--- (All admin_* functions enforce assert_admin(p_token) internally.)
+-- Grant schema USAGE and EXECUTE on public & admin RPCs to anon/authenticated
+-- (PostgREST returns 404 when anon lacks USAGE on schema or EXECUTE on the RPC;
+--  all admin_* functions enforce assert_admin(p_token) internally.)
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_login(text, text) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_logout(uuid) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_change_password(uuid, text, text) TO anon, authenticated;

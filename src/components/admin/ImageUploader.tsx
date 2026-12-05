@@ -3,25 +3,21 @@ import {
   GripVertical,
   ImagePlus,
   Loader2,
+  RotateCcw,
   Star,
   Trash2,
   UploadCloud,
   CheckCircle2,
   AlertCircle,
+  X,
 } from 'lucide-react';
 import type { UploadFolder } from '../../types/database';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useToast } from '../../context/ToastContext';
 import { adminDeleteMedia, uploadWebpMediaPipeline } from '../../lib/adminApi';
+import { prepareAndConvertImageStages } from '../../lib/imageUploadPipeline';
 import { getImageUrl } from '../../lib/storage';
-import {
-  computeResizedDimensions,
-  MAX_MAIN_IMAGE_DIMENSION,
-  MAX_THUMB_DIMENSION,
-  reorderArray,
-  validateRawImageFile,
-  WEBP_QUALITY,
-} from '../../utils/adminHelpers';
+import { formatFileSize, reorderArray } from '../../utils/adminHelpers';
 import { StorageImage } from '../ui/StorageImage';
 
 export interface UploadedImageItem {
@@ -36,11 +32,13 @@ export interface UploadedImageItem {
 
 interface ActiveUploadTask {
   id: string;
+  file: File;
   fileName: string;
   originalSize: number;
   webpSize?: number;
   progress: number;
   stage: string;
+  status: 'uploading' | 'success' | 'error';
   error?: string;
 }
 
@@ -53,127 +51,19 @@ interface ImageUploaderProps {
   helperText?: string;
 }
 
-async function decodeImageSource(file: File): Promise<{
-  source: CanvasImageSource;
-  width: number;
-  height: number;
-  cleanup: () => void;
-}> {
-  if (typeof createImageBitmap === 'function') {
-    try {
-      const bitmap = await createImageBitmap(file);
-      return {
-        source: bitmap,
-        width: bitmap.width,
-        height: bitmap.height,
-        cleanup: () => bitmap.close(),
-      };
-    } catch {
-      // Fallback to HTMLImageElement below
-    }
-  }
-
-  const objectUrl = URL.createObjectURL(file);
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      resolve({
-        source: img,
-        width: img.naturalWidth || img.width,
-        height: img.naturalHeight || img.height,
-        cleanup: () => URL.revokeObjectURL(objectUrl),
-      });
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      reject(
-        new Error(
-          `Could not open "${file.name}". Please try uploading a JPG or PNG photo.`,
-        ),
-      );
-    };
-    img.src = objectUrl;
-  });
-}
-
-async function renderCanvasToWebpBlob(
-  source: CanvasImageSource,
-  width: number,
-  height: number,
-  quality: number,
-): Promise<Blob> {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) {
-    throw new Error('Unable to process this photo. Please try again.');
-  }
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(source, 0, 0, width, height);
-
-  return new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => {
-        if (!blob) {
-          reject(new Error('Unable to process this photo. Please try a different image.'));
-          return;
-        }
-        resolve(blob);
-      },
-      'image/webp',
-      quality,
-    );
-  });
-}
-
-async function convertFileToWebpPair(file: File): Promise<{
-  mainBlob: Blob;
-  thumbBlob: Blob;
-  width: number;
-  height: number;
-}> {
-  const decoded = await decodeImageSource(file);
-  try {
-    const mainDims = computeResizedDimensions(
-      decoded.width,
-      decoded.height,
-      MAX_MAIN_IMAGE_DIMENSION,
-    );
-    const thumbDims = computeResizedDimensions(
-      decoded.width,
-      decoded.height,
-      MAX_THUMB_DIMENSION,
-    );
-
-    const [mainBlob, thumbBlob] = await Promise.all([
-      renderCanvasToWebpBlob(decoded.source, mainDims.width, mainDims.height, WEBP_QUALITY),
-      renderCanvasToWebpBlob(decoded.source, thumbDims.width, thumbDims.height, WEBP_QUALITY),
-    ]);
-
-    return {
-      mainBlob,
-      thumbBlob,
-      width: mainDims.width,
-      height: mainDims.height,
-    };
-  } finally {
-    decoded.cleanup();
-  }
-}
-
 export function ImageUploader({
   folder,
   value,
   onChange,
   multiple = true,
   label = 'Upload Photos',
-  helperText = 'Drag & drop photos here (JPG, PNG, or HEIC, up to 10 MB each).',
+  helperText = 'Drag & drop photos here (JPG, PNG, WebP, or HEIC, up to 10 MB each). Converted to WebP automatically.',
 }: ImageUploaderProps) {
   const { token } = useAdminAuth();
   const { showToast } = useToast();
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const latestValueRef = useRef<UploadedImageItem[]>(value);
+  latestValueRef.current = value;
 
   const [isDragOver, setIsDragOver] = useState(false);
   const [tasks, setTasks] = useState<ActiveUploadTask[]>([]);
@@ -182,6 +72,103 @@ export function ImageUploader({
 
   const updateTask = (id: string, patch: Partial<ActiveUploadTask>) => {
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+  };
+
+  const dismissTask = (id: string) => {
+    setTasks((prev) => prev.filter((t) => t.id !== id));
+  };
+
+  const appendUploadedItem = (item: UploadedImageItem, activeToken: string) => {
+    const current = latestValueRef.current;
+    if (multiple) {
+      const merged = [...current, item];
+      if (!merged.some((x) => x.is_main) && merged.length > 0) {
+        merged[0] = { ...merged[0], is_main: true };
+      }
+      latestValueRef.current = merged;
+      onChange(merged);
+    } else {
+      const prevSingle = current[0];
+      if (prevSingle?.media_id) {
+        adminDeleteMedia(activeToken, prevSingle.media_id).catch(() => {});
+      }
+      const next = [{ ...item, is_main: true }];
+      latestValueRef.current = next;
+      onChange(next);
+    }
+  };
+
+  const runUploadForSingleTask = async (taskId: string, file: File, activeToken: string) => {
+    updateTask(taskId, {
+      progress: 8,
+      stage: 'Validating file…',
+      status: 'uploading',
+      error: undefined,
+    });
+
+    try {
+      // Stages (a) validation, (b) main WebP conversion, (c) 480px thumbnail WebP conversion
+      const converted = await prepareAndConvertImageStages({
+        file,
+        onProgress: (percent, stage) => updateTask(taskId, { progress: percent, stage }),
+      });
+
+      updateTask(taskId, {
+        webpSize: converted.mainBlob.size,
+        progress: 35,
+        stage: 'Requesting signed upload URL…',
+      });
+
+      // Stages (d) Edge Function, (e) main upload, (f) thumbnail upload, (g) register_media RPC
+      const registered = await uploadWebpMediaPipeline({
+        token: activeToken,
+        folder,
+        mainBlob: converted.mainBlob,
+        thumbBlob: converted.thumbBlob,
+        width: converted.width,
+        height: converted.height,
+        onProgress: (percent, stage) => updateTask(taskId, { progress: percent, stage }),
+      });
+
+      const uploadedItem: UploadedImageItem = {
+        media_id: registered.media_id,
+        storage_path: registered.storage_path,
+        thumb_path: registered.thumb_path,
+        is_main: false,
+        preview_url: registered.preview_url ?? null,
+        original_size: file.size,
+        webp_size: registered.size_bytes,
+      };
+
+      appendUploadedItem(uploadedItem, activeToken);
+
+      updateTask(taskId, {
+        progress: 100,
+        status: 'success',
+        stage: `Uploaded · ${formatFileSize(file.size)} → ${formatFileSize(registered.size_bytes)} WebP`,
+        webpSize: registered.size_bytes,
+      });
+
+      return true;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed at step: Upload (unknown error)';
+      // Keep progress bar at the stage where it failed instead of jumping to 100%
+      setTasks((prev) =>
+        prev.map((t) =>
+          t.id === taskId
+            ? {
+                ...t,
+                status: 'error',
+                stage: 'Failed',
+                error: msg,
+                progress: Math.min(t.progress, 95),
+              }
+            : t,
+        ),
+      );
+      showToast({ type: 'error', title: `Upload failed: ${file.name}`, description: msg });
+      return false;
+    }
   };
 
   const processFiles = async (rawFiles: FileList | File[]) => {
@@ -194,89 +181,47 @@ export function ImageUploader({
     if (fileArray.length === 0) return;
 
     const toProcess = multiple ? fileArray : [fileArray[0]];
-    const newlyUploaded: UploadedImageItem[] = [];
+    let successCount = 0;
 
     for (const file of toProcess) {
-      const validation = validateRawImageFile(file);
-      if (!validation.valid) {
-        showToast({ type: 'error', title: 'Invalid Image', description: validation.error });
-        continue;
-      }
-
       const taskId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       setTasks((prev) => [
         ...prev,
         {
           id: taskId,
+          file,
           fileName: file.name,
           originalSize: file.size,
-          progress: 12,
-          stage: 'Preparing photo…',
+          progress: 5,
+          stage: 'Starting…',
+          status: 'uploading',
         },
       ]);
 
-      try {
-        const converted = await convertFileToWebpPair(file);
-        updateTask(taskId, {
-          webpSize: converted.mainBlob.size,
-          progress: 30,
-          stage: 'Uploading photo…',
-        });
-
-        const registered = await uploadWebpMediaPipeline({
-          token,
-          folder,
-          mainBlob: converted.mainBlob,
-          thumbBlob: converted.thumbBlob,
-          width: converted.width,
-          height: converted.height,
-          onProgress: (percent, stage) => updateTask(taskId, { progress: percent, stage }),
-        });
-
-        newlyUploaded.push({
-          media_id: registered.media_id,
-          storage_path: registered.storage_path,
-          thumb_path: registered.thumb_path,
-          is_main: false,
-          preview_url: registered.preview_url ?? null,
-          original_size: file.size,
-          webp_size: registered.size_bytes,
-        });
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Upload failed.';
-        updateTask(taskId, { error: msg, stage: 'Failed', progress: 100 });
-        showToast({ type: 'error', title: `Failed: ${file.name}`, description: msg });
-      }
+      const ok = await runUploadForSingleTask(taskId, file, token);
+      if (ok) successCount += 1;
     }
 
-    if (newlyUploaded.length > 0) {
-      if (multiple) {
-        const merged = [...value, ...newlyUploaded];
-        if (!merged.some((item) => item.is_main) && merged.length > 0) {
-          merged[0] = { ...merged[0], is_main: true };
-        }
-        onChange(merged);
-      } else {
-        // Replace single image (delete previous media if any)
-        const prevSingle = value[0];
-        if (prevSingle?.media_id) {
-          adminDeleteMedia(token, prevSingle.media_id).catch(() => {});
-        }
-        onChange([{ ...newlyUploaded[0], is_main: true }]);
-      }
+    if (successCount > 0) {
       showToast({
         type: 'success',
         title:
-          newlyUploaded.length === 1
+          successCount === 1
             ? 'Photo uploaded successfully'
-            : `${newlyUploaded.length} photos uploaded successfully`,
+            : `${successCount} photos uploaded successfully`,
       });
     }
+  };
 
-    // Auto-clear completed tasks after a brief moment so user sees size savings
-    setTimeout(() => {
-      setTasks((prev) => prev.filter((t) => Boolean(t.error)));
-    }, 3500);
+  const handleRetryTask = async (task: ActiveUploadTask) => {
+    if (!token) {
+      showToast({ type: 'error', title: 'Session required', description: 'Please sign in again.' });
+      return;
+    }
+    const ok = await runUploadForSingleTask(task.id, task.file, token);
+    if (ok) {
+      showToast({ type: 'success', title: 'Photo uploaded successfully' });
+    }
   };
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -389,47 +334,102 @@ export function ImageUploader({
         <p className="mt-1 text-xs text-muted max-w-md mx-auto">{helperText}</p>
       </div>
 
-      {/* Active Upload Progress */}
+      {/* Per-File Upload Progress, Success Tick, and Error + Retry */}
       {tasks.length > 0 && (
-        <div className="space-y-2">
+        <div className="space-y-2" aria-live="polite">
           {tasks.map((task) => (
-              <div
-                key={task.id}
-                className="bg-card border border-border rounded-[4px] p-3 text-xs space-y-1.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-espresso truncate flex items-center gap-1.5">
-                    {task.error ? (
-                      <AlertCircle className="w-3.5 h-3.5 text-error shrink-0" aria-hidden="true" />
-                    ) : task.progress >= 100 ? (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-success shrink-0" aria-hidden="true" />
-                    ) : (
-                      <Loader2 className="w-3.5 h-3.5 text-gold-dark animate-spin shrink-0" aria-hidden="true" />
-                    )}
-                    <span className="truncate">{task.fileName}</span>
-                  </span>
-                  <span className="text-muted tabular-nums shrink-0">{task.progress}%</span>
-                </div>
+            <div
+              key={task.id}
+              className={`bg-card border rounded-[4px] p-3 text-xs space-y-1.5 ${
+                task.status === 'error'
+                  ? 'border-error/40 bg-error/5'
+                  : task.status === 'success'
+                    ? 'border-success/40 bg-success/5'
+                    : 'border-border'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-espresso truncate flex items-center gap-1.5">
+                  {task.status === 'error' ? (
+                    <AlertCircle className="w-4 h-4 text-error shrink-0" aria-hidden="true" />
+                  ) : task.status === 'success' ? (
+                    <CheckCircle2 className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Loader2 className="w-4 h-4 text-gold-dark animate-spin shrink-0" aria-hidden="true" />
+                  )}
+                  <span className="truncate">{task.fileName}</span>
+                </span>
 
-                <div className="w-full h-1.5 rounded-full bg-beige overflow-hidden">
-                  <div
-                    className={`h-full transition-all duration-200 ${
-                      task.error ? 'bg-error' : 'bg-gold-dark'
-                    }`}
-                    style={{ width: `${task.progress}%` }}
-                  />
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-muted tabular-nums">
+                    {task.status === 'success' ? 'Done' : `${task.progress}%`}
+                  </span>
+                  {task.status === 'error' && (
+                    <button
+                      type="button"
+                      onClick={() => void handleRetryTask(task)}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-primary text-cream text-[11px] font-bold hover:bg-chocolate transition-colors"
+                    >
+                      <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                      <span>Retry</span>
+                    </button>
+                  )}
+                  {task.status !== 'uploading' && (
+                    <button
+                      type="button"
+                      onClick={() => dismissTask(task.id)}
+                      aria-label={`Dismiss status for ${task.fileName}`}
+                      className="p-0.5 text-muted hover:text-espresso"
+                    >
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
-                <p className={`text-[11px] ${task.error ? 'text-error font-bold' : 'text-muted'}`}>
+              </div>
+
+              <div className="w-full h-1.5 rounded-full bg-beige overflow-hidden">
+                <div
+                  className={`h-full transition-all duration-200 ${
+                    task.status === 'error'
+                      ? 'bg-error'
+                      : task.status === 'success'
+                        ? 'bg-success'
+                        : 'bg-gold-dark'
+                  }`}
+                  style={{ width: `${task.progress}%` }}
+                />
+              </div>
+
+              <div className="flex items-start justify-between gap-2">
+                <p
+                  className={`text-[11px] break-words ${
+                    task.status === 'error'
+                      ? 'text-error font-bold'
+                      : task.status === 'success'
+                        ? 'text-success font-bold'
+                        : 'text-muted'
+                  }`}
+                >
                   {task.error || task.stage}
                 </p>
+                {task.webpSize != null && task.status === 'uploading' && (
+                  <span className="text-[11px] text-muted tabular-nums shrink-0">
+                    {formatFileSize(task.originalSize)} → {formatFileSize(task.webpSize)}
+                  </span>
+                )}
               </div>
+            </div>
           ))}
         </div>
       )}
 
       {/* Uploaded Images Gallery with Drag Reorder, Set Main & Delete */}
       {value.length > 0 && (
-        <div className={`grid gap-3 ${multiple ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4' : 'grid-cols-1 max-w-[220px]'}`}>
+        <div
+          className={`grid gap-3 ${
+            multiple ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4' : 'grid-cols-1 max-w-[220px]'
+          }`}
+        >
           {value.map((item, idx) => {
             const resolvedUrl = item.preview_url || getImageUrl(item.storage_path);
             const isRemoving = removingId === item.media_id;
@@ -482,6 +482,14 @@ export function ImageUploader({
                 </div>
 
                 <div className="p-2 space-y-1.5 bg-card">
+                  {item.original_size != null && item.webp_size != null && (
+                    <p className="text-[10px] text-muted tabular-nums flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3 text-success shrink-0" aria-hidden="true" />
+                      <span>
+                        {formatFileSize(item.original_size)} → {formatFileSize(item.webp_size)}
+                      </span>
+                    </p>
+                  )}
 
                   <div className="flex items-center justify-between gap-1.5">
                     {multiple ? (

@@ -65,5 +65,18 @@ test('classifyAdminLoginError distinguishes invalid credentials, lockouts, netwo
     }),
     'Please check your internet connection and try again.',
   );
+
+  const devDiag = classifyAdminLoginError(
+    {
+      code: 'PGRST202',
+      status: 404,
+      message: 'Could not find the function public.admin_login(p_password, p_username) in the schema cache',
+      hint: 'Perhaps you meant to call the function public.admin_login(p_login_id, p_password)',
+    },
+    { isDev: true },
+  );
+  assert.match(devDiag, /PGRST202/);
+  assert.match(devDiag, /HTTP 404/);
+  assert.match(devDiag, /p_login_id/);
 });
 

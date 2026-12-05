@@ -67,19 +67,29 @@ export function toFriendlyErrorMessage(
   return cleaned;
 }
 
+export interface AdminLoginErrorInput {
+  code?: string | null;
+  message?: string | null;
+  details?: string | null;
+  hint?: string | null;
+  status?: number | null;
+}
+
 /**
  * Maps admin sign-in errors to clear, user-friendly messages without falsely
  * telling the user their password is wrong when the backend function is
- * unreachable or misconfigured.
+ * unreachable or misconfigured. In development (isDev: true), includes the
+ * real error code, HTTP status, and hint for faster debugging.
  */
-export function classifyAdminLoginError(error: {
-  code?: string | null;
-  message?: string | null;
-  status?: number | null;
-}): string {
+export function classifyAdminLoginError(
+  error: AdminLoginErrorInput,
+  options?: { isDev?: boolean },
+): string {
   const msg = (error.message ?? '').trim();
   const lower = msg.toLowerCase();
   const code = (error.code ?? '').trim().toUpperCase();
+  const hint = (error.hint ?? '').trim();
+  const isDev = Boolean(options?.isDev);
 
   if (lower.includes('too many failed login attempts')) {
     return 'Too many failed login attempts. Please try again in 15 minutes.';
@@ -95,7 +105,17 @@ export function classifyAdminLoginError(error: {
   }
 
   if (NETWORK_ERROR_PATTERNS.some((re) => re.test(msg))) {
-    return 'Please check your internet connection and try again.';
+    return isDev && msg
+      ? `Network error during sign-in: ${msg}`
+      : 'Please check your internet connection and try again.';
+  }
+
+  if (isDev) {
+    const tags = [code, error.status ? `HTTP ${error.status}` : ''].filter(Boolean).join(' / ');
+    const prefix = tags ? `Admin login failed [${tags}]` : 'Admin login failed';
+    const parts = [msg || 'Unexpected response from admin_login RPC'];
+    if (hint) parts.push(`Hint: ${hint}`);
+    return `${prefix}: ${parts.join(' — ')}`;
   }
 
   return 'Unable to sign in right now. Please try again shortly.';
