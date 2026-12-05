@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   ChevronLeft,
@@ -128,16 +128,46 @@ export function AdminOrdersPage() {
     [token, showToast],
   );
 
-  // Auto-open order if ?order=CODE was passed from Notification Bell or Dashboard
+  const autoOpenedCodeRef = useRef<string | null>(null);
+
+  const closeOrderDetail = useCallback(() => {
+    setSelectedOrder(null);
+    setDetailLoading(false);
+    if (searchParams.has('order')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('order');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
+
+  // Auto-open order once if ?order=CODE was passed from Notification Bell or Dashboard
   useEffect(() => {
     const codeParam = searchParams.get('order');
-    if (codeParam && orders.length > 0 && !selectedOrder) {
+    if (!codeParam) {
+      autoOpenedCodeRef.current = null;
+      return;
+    }
+    if (autoOpenedCodeRef.current === codeParam) return;
+    if (orders.length > 0) {
       const match = orders.find((o) => o.order_code.toLowerCase() === codeParam.toLowerCase());
       if (match) {
+        autoOpenedCodeRef.current = codeParam;
         void openOrderDetail(match.id);
       }
     }
-  }, [searchParams, orders, selectedOrder, openOrderDetail]);
+  }, [searchParams, orders, openOrderDetail]);
+
+  // Allow closing the order drawer with the Escape key
+  useEffect(() => {
+    if (!selectedOrder && !detailLoading) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !saving) {
+        closeOrderDetail();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [selectedOrder, detailLoading, saving, closeOrderDetail]);
 
   const handleSaveOrder = async () => {
     if (!token || !selectedOrder) return;
@@ -336,7 +366,7 @@ export function AdminOrdersPage() {
           className="fixed inset-0 z-50 flex justify-end"
         >
           <div
-            onClick={() => !saving && setSelectedOrder(null)}
+            onClick={() => !saving && closeOrderDetail()}
             className="fixed inset-0 bg-black/50"
             aria-hidden="true"
           />
@@ -359,9 +389,10 @@ export function AdminOrdersPage() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => setSelectedOrder(null)}
+                    disabled={saving}
+                    onClick={closeOrderDetail}
                     aria-label="Close order details"
-                    className="p-2 text-[#BDBDBD] hover:text-white"
+                    className="p-2 text-[#BDBDBD] hover:text-white disabled:opacity-50"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -577,7 +608,7 @@ export function AdminOrdersPage() {
                   <button
                     type="button"
                     disabled={saving}
-                    onClick={() => setSelectedOrder(null)}
+                    onClick={closeOrderDetail}
                     className="px-4 py-2.5 bg-cream border border-border rounded-[4px] text-xs font-bold text-espresso hover:border-gold"
                   >
                     Close
