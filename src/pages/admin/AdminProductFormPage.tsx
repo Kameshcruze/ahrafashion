@@ -377,7 +377,7 @@ export function AdminProductFormPage() {
                     setName(e.target.value);
                     if (!slugManuallyEdited) setSlug(slugifyText(e.target.value));
                   }}
-                  placeholder="e.g. Royal Lavender Embroidered Anarkali Set"
+                  placeholder="e.g. Royal Kundan Necklace Set"
                   className="w-full h-10 px-3 bg-cream/70 border border-border rounded-[4px] text-sm text-espresso focus:border-gold"
                 />
               </div>
@@ -394,7 +394,7 @@ export function AdminProductFormPage() {
                     setSlugManuallyEdited(true);
                     setSlug(e.target.value);
                   }}
-                  placeholder="royal-lavender-anarkali"
+                  placeholder="royal-kundan-necklace-set"
                   className="w-full h-10 px-3 bg-cream/70 border border-border rounded-[4px] text-xs font-mono text-espresso focus:border-gold"
                 />
               </div>

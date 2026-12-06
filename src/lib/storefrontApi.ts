@@ -58,7 +58,7 @@ export async function fetchHeroSlides(): Promise<StorefrontHeroSlide[]> {
     const media = unwrapOne<{ storage_path: string }>(row.media as RawRelation<{ storage_path: string }>);
     return {
       id: row.id as string,
-      eyebrow: idx === 0 ? 'NEW COLLECTION' : idx === 1 ? 'AHRA JEWELS' : 'SIGNATURE DRAPES',
+      eyebrow: idx === 0 ? 'NEW COLLECTION' : idx === 1 ? 'AHRA JEWELS' : 'SIGNATURE SETS',
       title: row.title as string,
       subtitle: (row.subtitle as string) || '',
       buttonText: (row.button_text as string) || 'Shop the Collection',

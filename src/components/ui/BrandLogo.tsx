@@ -83,11 +83,11 @@ export function BrandLogo({ variant = 'header', className = '' }: BrandLogoProps
 
   if (variant === 'mobile') {
     return (
-      <div className={`inline-flex flex-col items-center select-none ${className}`}>
+      <div className={`inline-flex flex-col items-center text-center select-none ${className}`}>
         <span className="font-serif text-[24px] font-semibold tracking-[0.16em] leading-none text-primary pl-[0.16em]">
           AHRA
         </span>
-        <span className="mt-0.5 font-sans text-[7.5px] font-bold tracking-[0.22em] uppercase text-muted whitespace-nowrap">
+        <span className="mt-0.5 font-sans text-[7.5px] font-bold tracking-[0.22em] uppercase text-muted whitespace-nowrap pl-[0.22em]">
           FASHION | JEWELS
         </span>
       </div>

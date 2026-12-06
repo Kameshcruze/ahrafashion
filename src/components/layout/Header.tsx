@@ -97,7 +97,7 @@ export function Header() {
   return (
     <>
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-border shadow-[0_1px_12px_rgba(0,0,0,0.08)]">
-        <div className="max-w-[1280px] mx-auto px-3 sm:px-6 lg:px-8 h-16 lg:h-[78px] flex items-center justify-between gap-4">
+        <div className="relative max-w-[1280px] mx-auto px-3 sm:px-6 lg:px-8 h-16 lg:h-[78px] flex items-center justify-between gap-4">
           {/* Mobile: Hamburger */}
           <div className="flex items-center lg:hidden">
             <button
@@ -116,7 +116,7 @@ export function Header() {
             to="/"
             onClick={handleLogoTap}
             aria-label="AHRA FASHION | JEWELS — Home"
-            className="shrink-0 py-1 focus-visible:outline-gold select-none touch-manipulation"
+            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 lg:static lg:translate-x-0 lg:translate-y-0 shrink-0 py-1 focus-visible:outline-gold select-none touch-manipulation"
           >
             <span className="hidden lg:inline-flex">
               <BrandLogo variant="header" />
@@ -255,33 +255,37 @@ export function Header() {
               <User className="w-[19px] h-[19px]" strokeWidth={1.7} />
             </Link>
 
-            <Link
-              to="/wishlist"
-              aria-label={`Wishlist (${wishlistCount} items)`}
-              className="relative w-10 h-10 sm:w-11 sm:h-11 inline-flex items-center justify-center text-primary hover:text-gold transition-colors rounded-[4px]"
-            >
-              <Heart className="w-[19px] h-[19px]" strokeWidth={1.7} />
-              <span
-                data-testid="wishlist-count"
-                className="absolute top-1.5 right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-gold text-white text-[10px] font-bold inline-flex items-center justify-center leading-none tabular-nums"
+            {wishlistCount > 0 && (
+              <Link
+                to="/wishlist"
+                aria-label={`Wishlist (${wishlistCount} items)`}
+                className="relative w-10 h-10 sm:w-11 sm:h-11 inline-flex items-center justify-center text-primary hover:text-gold transition-colors rounded-[4px]"
               >
-                {wishlistCount}
-              </span>
-            </Link>
+                <Heart className="w-[19px] h-[19px]" strokeWidth={1.7} />
+                <span
+                  data-testid="wishlist-count"
+                  className="absolute top-1.5 right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-gold text-white text-[10px] font-bold inline-flex items-center justify-center leading-none tabular-nums"
+                >
+                  {wishlistCount}
+                </span>
+              </Link>
+            )}
 
-            <Link
-              to="/cart"
-              aria-label={`Shopping Cart (${cartCount} items)`}
-              className="relative w-10 h-10 sm:w-11 sm:h-11 inline-flex items-center justify-center text-primary hover:text-gold transition-colors rounded-[4px]"
-            >
-              <ShoppingBag className="w-[19px] h-[19px]" strokeWidth={1.7} />
-              <span
-                data-testid="cart-count"
-                className="absolute top-1.5 right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-gold text-white text-[10px] font-bold inline-flex items-center justify-center leading-none tabular-nums"
+            {cartCount > 0 && (
+              <Link
+                to="/cart"
+                aria-label={`Shopping Cart (${cartCount} items)`}
+                className="relative w-10 h-10 sm:w-11 sm:h-11 inline-flex items-center justify-center text-primary hover:text-gold transition-colors rounded-[4px]"
               >
-                {cartCount}
-              </span>
-            </Link>
+                <ShoppingBag className="w-[19px] h-[19px]" strokeWidth={1.7} />
+                <span
+                  data-testid="cart-count"
+                  className="absolute top-1.5 right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-gold text-white text-[10px] font-bold inline-flex items-center justify-center leading-none tabular-nums"
+                >
+                  {cartCount}
+                </span>
+              </Link>
+            )}
           </div>
         </div>
       </header>

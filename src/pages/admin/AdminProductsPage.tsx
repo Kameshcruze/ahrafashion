@@ -203,7 +203,7 @@ export function AdminProductsPage() {
         <div>
           <h1 className="font-serif text-2xl sm:text-3xl font-medium text-espresso">All Products</h1>
           <p className="text-xs sm:text-sm text-muted">
-            Manage your dresses and jewellery catalog, pricing, visibility, and stock.
+            Manage your jewellery catalog, pricing, visibility, and stock.
           </p>
         </div>
 

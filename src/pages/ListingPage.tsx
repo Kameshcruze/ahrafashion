@@ -22,10 +22,9 @@ import { ProductGridSkeleton } from '../components/ui/Skeleton';
 import { StorageImage } from '../components/ui/StorageImage';
 
 interface ListingPageProps {
-  mode: 'dresses' | 'jewellery' | 'category' | 'new-arrivals' | 'best-sellers' | 'collections';
+  mode: 'jewellery' | 'category' | 'new-arrivals' | 'best-sellers' | 'collections';
 }
 
-const SIZE_OPTIONS = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free Size'];
 const COLOR_OPTIONS = Object.keys(COLOR_SWATCH_MAP);
 const MIN_PRICE = 499;
 const MAX_PRICE = 4999;
@@ -52,14 +51,7 @@ export function ListingPage({ mode }: ListingPageProps) {
   // Sync subcategory URL param into selectedSubcategories filter
   useEffect(() => {
     if (subcategory) {
-      // Normalize plural aliases like "sarees" -> "saree", "kurtis" -> "kurti", "gowns" -> "gown", "co-ord-sets" -> "co-ord-set"
-      const normalized = subcategory
-        .toLowerCase()
-        .replace(/^sarees$/, 'saree')
-        .replace(/^kurtis$/, 'kurti')
-        .replace(/^gowns$/, 'gown')
-        .replace(/^co-ord-sets$/, 'co-ord-set');
-      setSelectedSubcategories([normalized]);
+      setSelectedSubcategories([subcategory.toLowerCase()]);
     } else {
       setSelectedSubcategories([]);
     }
@@ -90,15 +82,25 @@ export function ListingPage({ mode }: ListingPageProps) {
   );
 
   const parentCategory: string =
-    mode === 'dresses'
-      ? 'dresses'
-      : mode === 'jewellery'
-        ? categories.length > 0 && !hasJewelleryParentCategory
-          ? 'all'
-          : 'jewellery'
-        : mode === 'category' && categorySlug
-          ? categorySlug.toLowerCase()
-          : 'all';
+    mode === 'jewellery'
+      ? categories.length > 0 && !hasJewelleryParentCategory
+        ? 'all'
+        : 'jewellery'
+      : mode === 'category' && categorySlug
+        ? categorySlug.toLowerCase()
+        : 'all';
+
+  const availableSizeOptions = useMemo(() => {
+    const seen = new Set<string>();
+    for (const p of products) {
+      if (p.hasSizes === false) continue;
+      for (const s of p.sizes) {
+        const trimmed = s.trim();
+        if (trimmed) seen.add(trimmed);
+      }
+    }
+    return Array.from(seen);
+  }, [products]);
 
   const activeCategoryRecord = useMemo(() => {
     if (parentCategory === 'all') return null;
@@ -177,23 +179,19 @@ export function ListingPage({ mode }: ListingPageProps) {
     }
     if (subcategory) {
       navigate(
-        mode === 'dresses'
-          ? '/dresses'
-          : mode === 'jewellery'
-            ? '/jewellery'
-            : mode === 'category' && categorySlug
-              ? `/category/${encodeURIComponent(categorySlug)}`
-              : '/collections',
+        mode === 'jewellery'
+          ? '/jewellery'
+          : mode === 'category' && categorySlug
+            ? `/category/${encodeURIComponent(categorySlug)}`
+            : '/collections',
       );
     }
   };
 
   const pageTitle = searchQuery
     ? `Search: “${searchQuery}”`
-    : mode === 'dresses'
-      ? "Women's Dresses"
-      : mode === 'jewellery'
-        ? 'Jewellery'
+    : mode === 'jewellery'
+      ? 'Jewellery'
         : mode === 'category'
           ? (activeCategoryRecord?.name ??
             (categorySlug
@@ -257,32 +255,34 @@ export function ListingPage({ mode }: ListingPageProps) {
         </ul>
       </div>
 
-      {/* Size Chips */}
-      <div className="pt-4 border-t border-border">
-        <h3 className="text-xs font-bold uppercase tracking-[0.1em] text-espresso mb-3">
-          Size
-        </h3>
-        <div className="flex flex-wrap gap-2">
-          {SIZE_OPTIONS.map((size) => {
-            const active = selectedSizes.includes(size);
-            return (
-              <button
-                key={size}
-                type="button"
-                onClick={() => toggleItem(selectedSizes, size, setSelectedSizes)}
-                aria-pressed={active}
-                className={`px-3 py-1.5 text-xs font-bold rounded-[4px] border transition-colors ${
-                  active
-                    ? 'bg-primary text-cream border-primary'
-                    : 'bg-card text-espresso border-border hover:border-gold'
-                }`}
-              >
-                {size}
-              </button>
-            );
-          })}
+      {/* Size Chips (shown only when catalog products define sizes) */}
+      {availableSizeOptions.length > 0 && (
+        <div className="pt-4 border-t border-border">
+          <h3 className="text-xs font-bold uppercase tracking-[0.1em] text-espresso mb-3">
+            Size
+          </h3>
+          <div className="flex flex-wrap gap-2">
+            {availableSizeOptions.map((size) => {
+              const active = selectedSizes.includes(size);
+              return (
+                <button
+                  key={size}
+                  type="button"
+                  onClick={() => toggleItem(selectedSizes, size, setSelectedSizes)}
+                  aria-pressed={active}
+                  className={`px-3 py-1.5 text-xs font-bold rounded-[4px] border transition-colors ${
+                    active
+                      ? 'bg-primary text-cream border-primary'
+                      : 'bg-card text-espresso border-border hover:border-gold'
+                  }`}
+                >
+                  {size}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Price Range Slider (₹499 - ₹4,999) */}
       <div className="pt-4 border-t border-border">
@@ -348,7 +348,7 @@ export function ListingPage({ mode }: ListingPageProps) {
   );
 
   const showMobileSubcategoryGrid =
-    (mode === 'jewellery' || mode === 'dresses') && selectedSubcategories.length === 0 && !searchQuery;
+    mode === 'jewellery' && selectedSubcategories.length === 0 && !searchQuery;
 
   return (
     <div className="bg-cream min-h-[70vh]">
@@ -414,7 +414,7 @@ export function ListingPage({ mode }: ListingPageProps) {
               </div>
             </div>
 
-            {/* Mobile Jewellery / Dresses 4-Tile Sub-Category Grid (matching mobile design1.3) */}
+            {/* Mobile Jewellery Sub-Category Grid */}
             {showMobileSubcategoryGrid && sidebarSubcategories.length > 0 && (
               <section className="lg:hidden mt-5 mb-2" aria-label={`${pageTitle} subcategories`}>
                 <div className="grid grid-cols-2 gap-3">

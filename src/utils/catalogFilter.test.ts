@@ -250,4 +250,44 @@ test('buildJewelleryDropdownItems only lists available categories from top-level
   assert.deepEqual(buildJewelleryDropdownItems([]), []);
 });
 
+test('buildHomeCategoryTiles falls back to real product/category images instead of missing seed files', () => {
+  // While loading (empty arrays), returns null storagePath rather than non-existent seed files
+  const loadingTiles = buildHomeCategoryTiles([], []);
+  assert.equal(loadingTiles[0].storagePath, null);
+  assert.equal(loadingTiles[1].storagePath, null);
+
+  // When products exist without isBestSeller/isNewArrival flags, uses their real uploaded images
+  const customCategories = [
+    { id: 'c1', name: 'Necklace', slug: 'necklace', parentId: null, mediaPath: 'categories/necklace.webp', sortOrder: 1 },
+  ];
+  const customProducts: StorefrontProduct[] = [
+    {
+      ...sampleProducts[2],
+      id: 'p1',
+      categoryId: 'c1',
+      categorySlug: 'necklace',
+      isNewArrival: false,
+      isBestSeller: false,
+      isFeatured: false,
+      images: [{ id: 'i1', mediaId: 'm1', storagePath: 'products/live-necklace-1.webp', thumbPath: null, position: 0, isMain: true }],
+    },
+    {
+      ...sampleProducts[2],
+      id: 'p2',
+      categoryId: 'c1',
+      categorySlug: 'necklace',
+      isNewArrival: false,
+      isBestSeller: false,
+      isFeatured: false,
+      images: [{ id: 'i2', mediaId: 'm2', storagePath: 'products/live-necklace-2.webp', thumbPath: null, position: 0, isMain: true }],
+    },
+  ];
+
+  const tiles = buildHomeCategoryTiles(customCategories, customProducts);
+  assert.equal(tiles[0].storagePath, 'categories/necklace.webp');
+  assert.equal(tiles[1].storagePath, 'products/live-necklace-1.webp');
+  assert.equal(tiles[2].storagePath, 'products/live-necklace-2.webp');
+});
+
+
 

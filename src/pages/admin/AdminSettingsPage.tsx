@@ -50,7 +50,7 @@ const POLICY_SLUGS: Array<{ slug: string; defaultTitle: string; defaultBody: str
     slug: 'return-refund',
     defaultTitle: 'Return & Refund Policy',
     defaultBody:
-      'No Return and No Refund.\n\nPlease review product dimensions, fabric notes, and the Size Guide carefully before placing your order. Because our festive dresses and handcrafted jewellery are dispatched fresh from our atelier, all confirmed orders are final.',
+      'No Return and No Refund.\n\nPlease review product dimensions, finish, and colour details carefully before placing your order. Because our handcrafted jewellery is inspected and dispatched fresh from our atelier, all confirmed orders are final.',
   },
   {
     slug: 'shipping-delivery',

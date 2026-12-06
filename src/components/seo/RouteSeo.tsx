@@ -8,9 +8,9 @@ interface SeoMeta {
 }
 
 const SITE_ORIGIN = 'https://www.ahrafashion.in';
-const DEFAULT_TITLE = "AHRA FASHION | JEWELS — Women's Dresses & Timeless Jewellery";
+const DEFAULT_TITLE = 'AHRA FASHION | JEWELS — Handcrafted & Timeless Jewellery';
 const DEFAULT_DESC =
-  "Shop curated women's festive dresses, sarees, lehengas, and handcrafted jewellery at AHRA Fashion. Free delivery across Tamil Nadu, pan-India shipping, UPI only.";
+  'Shop curated handcrafted necklaces, temple jhumkas, antique bangles, and bridal jewellery sets at AHRA Fashion | Jewels. Free delivery across Tamil Nadu, pan-India shipping, UPI only.';
 
 function resolveRouteSeo(pathname: string): SeoMeta {
   if (pathname.startsWith('/admin')) {
@@ -23,13 +23,6 @@ function resolveRouteSeo(pathname: string): SeoMeta {
   if (pathname === '/') {
     return { title: DEFAULT_TITLE, description: DEFAULT_DESC };
   }
-  if (pathname.startsWith('/dresses')) {
-    return {
-      title: "Women's Dresses — Anarkali, Kurti, Saree & Lehenga | AHRA Fashion",
-      description:
-        "Explore luxury women's dresses including Anarkalis, Kurtis, Gowns, Co-ord Sets, Sarees, and Lehengas. Free shipping in Tamil Nadu & pan-India delivery.",
-    };
-  }
   if (pathname.startsWith('/jewellery')) {
     return {
       title: 'Timeless Jewellery — Necklaces, Earrings & Bangles | AHRA Jewels',
@@ -39,36 +32,36 @@ function resolveRouteSeo(pathname: string): SeoMeta {
   }
   if (pathname === '/new-arrivals') {
     return {
-      title: 'New Arrivals — Festive Dresses & Jewels | AHRA Fashion',
+      title: 'New Arrivals — Timeless Jewels | AHRA Fashion',
       description:
-        'Shop the latest seasonal silhouettes and heirloom jewellery arrivals curated by AHRA Fashion | Jewels.',
+        'Shop the latest handcrafted necklaces, earrings, bangles, and heirloom jewellery arrivals curated by AHRA Fashion | Jewels.',
     };
   }
   if (pathname === '/best-sellers') {
     return {
-      title: 'Best Sellers — Most Loved Dresses & Jewellery | AHRA Fashion',
+      title: 'Best Sellers — Most Loved Jewellery | AHRA Fashion',
       description:
-        'Browse our most-loved festive Anarkalis, silk sarees, Kundan sets, and statement earrings across India.',
+        'Browse our most-loved Kundan necklaces, temple jhumkas, antique bangles, and bridal sets across India.',
     };
   }
   if (pathname === '/collections') {
     return {
-      title: 'All Collections — Dresses & Jewellery | AHRA Fashion',
+      title: 'All Collections — Timeless Jewellery | AHRA Fashion',
       description:
-        'Explore the complete AHRA Fashion | Jewels collection with filters by category, size, color, and price.',
+        'Explore the complete AHRA Fashion | Jewels collection with filters by category, finish, and price.',
     };
   }
   if (pathname === '/cart') {
     return {
       title: 'Shopping Bag | AHRA Fashion',
-      description: 'Review your selected AHRA Fashion dresses and jewellery, apply promo codes, and proceed to checkout.',
+      description: 'Review your selected AHRA Fashion | Jewels pieces, apply promo codes, and proceed to checkout.',
       robots: 'noindex, nofollow',
     };
   }
   if (pathname === '/wishlist') {
     return {
       title: 'Saved Wishlist | AHRA Fashion',
-      description: 'View and shop your favourite saved dresses and timeless jewellery pieces at AHRA Fashion.',
+      description: 'View and shop your favourite saved timeless jewellery pieces at AHRA Fashion | Jewels.',
     };
   }
   if (pathname === '/checkout' || pathname.startsWith('/order-confirmation')) {
@@ -87,14 +80,14 @@ function resolveRouteSeo(pathname: string): SeoMeta {
   if (pathname === '/contact') {
     return {
       title: 'Contact Us & WhatsApp Concierge | AHRA Fashion',
-      description: 'Reach AHRA Fashion | Jewels via WhatsApp (+91 95852 62522) or our contact form for sizing and styling assistance.',
+      description: 'Reach AHRA Fashion | Jewels via WhatsApp (+91 95852 62522) or our contact form for styling and order assistance.',
     };
   }
   if (pathname === '/about') {
     return {
       title: 'About AHRA FASHION | JEWELS — Where Tradition Meets Elegance',
       description:
-        'Learn about the AHRA Fashion atelier in Tamil Nadu crafting festive women’s wear and heirloom jewellery for modern Indian celebrations.',
+        'Learn about the AHRA Fashion | Jewels boutique in Tamil Nadu curating heirloom-inspired jewellery for modern Indian celebrations.',
     };
   }
   if (pathname.startsWith('/policies') || pathname === '/faq') {

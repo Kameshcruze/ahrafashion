@@ -32,21 +32,21 @@ export function WishlistPage() {
             <Heart className="w-11 h-11 text-gold mx-auto mb-3" strokeWidth={1.4} aria-hidden="true" />
             <h2 className="font-serif text-2xl font-medium text-espresso">Your Wishlist is Empty</h2>
             <p className="mt-2 text-sm text-muted max-w-md mx-auto">
-              Tap the heart icon on any dress or jewellery piece to save your favourites here.
+              Tap the heart icon on any jewellery piece to save your favourites here.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link
-                to="/dresses"
+                to="/jewellery"
                 className="inline-flex items-center gap-2 px-6 py-2.5 bg-primary text-cream text-sm font-bold rounded-[4px] hover:bg-chocolate transition-colors"
               >
-                <span>Explore Dresses</span>
+                <span>Explore Jewellery</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
               <Link
-                to="/jewellery"
+                to="/collections"
                 className="inline-flex items-center gap-2 px-6 py-2.5 border border-gold text-espresso text-sm font-bold rounded-[4px] hover:bg-beige transition-colors"
               >
-                <span>Explore Jewellery</span>
+                <span>Explore Collections</span>
               </Link>
             </div>
           </div>
@@ -104,7 +104,7 @@ export function WishlistPage() {
                             category: item.category,
                             price: item.price,
                             salePrice: item.salePrice,
-                            size: item.category === 'dresses' ? 'M' : 'Free Size',
+                            size: 'Free Size',
                             quantity: 1,
                             imagePath: item.imagePath,
                           });

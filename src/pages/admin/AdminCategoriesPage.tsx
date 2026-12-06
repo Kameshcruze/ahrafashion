@@ -229,7 +229,7 @@ export function AdminCategoriesPage() {
       <div>
         <h1 className="font-serif text-2xl sm:text-3xl font-medium text-espresso">Categories</h1>
         <p className="text-xs sm:text-sm text-muted">
-          Manage top-level collections (Dresses, Jewellery) and their subcategories.
+          Manage top-level jewellery collections and their subcategories.
         </p>
       </div>
 
@@ -268,7 +268,7 @@ export function AdminCategoriesPage() {
                 setName(e.target.value);
                 if (!editingId) setSlug(slugifyText(e.target.value));
               }}
-              placeholder="e.g. Silk Sarees"
+              placeholder="e.g. Temple Necklaces"
               className="w-full h-10 px-3 bg-cream/70 border border-border rounded-[4px] text-sm text-espresso focus:border-gold"
             />
           </div>
@@ -282,7 +282,7 @@ export function AdminCategoriesPage() {
               type="text"
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
-              placeholder="silk-sarees"
+              placeholder="temple-necklaces"
               className="w-full h-10 px-3 bg-cream/70 border border-border rounded-[4px] text-xs font-mono text-espresso focus:border-gold"
             />
           </div>

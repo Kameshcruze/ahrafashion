@@ -26,7 +26,7 @@ export function Footer() {
               <BrandLogo variant="footer" />
             </Link>
             <p className="text-sm text-[#BDBDBD] leading-relaxed max-w-xs">
-              A curated destination for elegant women&apos;s dresses and timeless jewellery.
+              A curated destination for handcrafted &amp; timeless jewellery.
               Where tradition meets modern elegance.
             </p>
           </div>

@@ -27,29 +27,28 @@ export function AboutPage() {
             </h1>
             <p className="text-sm sm:text-base text-espresso/85 leading-relaxed">
               Founded in Tamil Nadu and delivering across India, <strong>AHRA FASHION | JEWELS</strong>{' '}
-              is a curated destination for women&apos;s festive dresses and timeless imitation
-              jewellery. Every Anarkali, designer saree, everyday kurti, Kundan necklace, and temple
-              jhumka is handpicked for fine craftsmanship, comfortable wearability, and refined
-              pricing.
+              is a curated destination for timeless imitation and heirloom-inspired jewellery. Every
+              Kundan necklace, temple jhumka, antique bangle, and bridal choker set is handpicked
+              for fine craftsmanship, comfortable wearability, and refined pricing.
             </p>
             <p className="text-sm sm:text-base text-muted leading-relaxed">
-              Whether you are dressing for a wedding celebration, a family festival, or an intimate
-              evening gathering, our collections pair effortlessly so you can style complete looks
+              Whether you are styling for a wedding celebration, a family festival, or an intimate
+              evening gathering, our collections pair effortlessly so you can complete every look
               from a single trusted boutique.
             </p>
             <div className="pt-2 flex flex-wrap gap-3">
               <Link
-                to="/dresses"
+                to="/jewellery"
                 className="inline-flex items-center gap-2 px-6 py-2.5 bg-primary text-cream text-sm font-bold rounded-[4px] hover:bg-chocolate transition-colors"
               >
-                <span>Shop Dresses</span>
+                <span>Shop Jewellery</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
               <Link
-                to="/jewellery"
+                to="/collections"
                 className="inline-flex items-center gap-2 px-6 py-2.5 border border-gold text-espresso text-sm font-bold rounded-[4px] hover:bg-beige transition-colors"
               >
-                <span>Shop Jewellery</span>
+                <span>Explore Collections</span>
               </Link>
             </div>
           </div>
@@ -75,8 +74,8 @@ export function AboutPage() {
                 01. Curated Craftsmanship
               </h3>
               <p className="mt-2 text-sm text-muted leading-relaxed">
-                Each silhouette and jewellery piece is inspected for embroidery finish, stone setting,
-                and drape quality before dispatch.
+                Each jewellery piece is inspected for plating finish, stone setting, and clasp
+                durability before dispatch.
               </p>
             </div>
             <div className="bg-card border border-border rounded-[6px] p-6 shadow-[var(--shadow-card)]">

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getImageUrl } from '../../lib/storage';
 
 interface StorageImageProps {
@@ -29,10 +29,16 @@ function inferToneFromPath(path: string | null | undefined): NonNullable<Storage
   return 'cream';
 }
 
+function appendRetryParam(url: string, attempt: number): string {
+  if (attempt <= 0 || !/^https?:\/\//i.test(url)) return url;
+  const separator = url.includes('?') ? '&' : '?';
+  return `${url}${separator}retry=${attempt}`;
+}
+
 /**
  * Renders every storefront/admin image strictly through getImageUrl(storage_path).
- * Never hardcodes external image URLs and displays a curated atelier artwork card
- * when Supabase Storage images are not yet uploaded.
+ * Resets error state automatically whenever storagePath changes and performs one
+ * quiet retry on transient network/CDN hiccups before showing the atelier fallback.
  */
 export function StorageImage({
   storagePath,
@@ -42,10 +48,30 @@ export function StorageImage({
   fallbackTone,
   loading = 'lazy',
 }: StorageImageProps) {
-  const [hasError, setHasError] = useState(false);
   const resolvedUrl = getImageUrl(storagePath);
+  const [retryState, setRetryState] = useState<{ url: string; attempt: number; failed: boolean }>({
+    url: resolvedUrl,
+    attempt: 0,
+    failed: false,
+  });
 
-  if (!resolvedUrl || hasError) {
+  // Synchronously ignore stale error/retry state from a previous storagePath
+  const isSameUrl = retryState.url === resolvedUrl;
+  const attempt = isSameUrl ? retryState.attempt : 0;
+  const hasFailed = isSameUrl && retryState.failed;
+
+  useEffect(() => {
+    if (!resolvedUrl || !isSameUrl || retryState.attempt !== 1 || retryState.failed) return;
+    // Wait briefly before firing the single cache-busted retry so transient blips clear
+    const timer = window.setTimeout(() => {
+      setRetryState((prev) =>
+        prev.url === resolvedUrl && prev.attempt === 1 ? { ...prev, attempt: 2 } : prev,
+      );
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [resolvedUrl, isSameUrl, retryState.attempt, retryState.failed]);
+
+  if (!resolvedUrl || hasFailed) {
     const tone = fallbackTone ?? inferToneFromPath(storagePath || alt);
     const isDark = tone === 'plum' || tone === 'emerald' || tone === 'gold';
 
@@ -104,13 +130,33 @@ export function StorageImage({
     );
   }
 
+  // While waiting for the 500ms retry delay (attempt === 1), render subtle loading surface
+  if (attempt === 1) {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`bg-surface-soft animate-pulse ${className}`}
+      />
+    );
+  }
+
+  const effectiveSrc = attempt >= 2 ? appendRetryParam(resolvedUrl, 1) : resolvedUrl;
+
   return (
     <img
-      src={resolvedUrl}
+      key={effectiveSrc}
+      src={effectiveSrc}
       alt={alt}
       loading={loading}
       referrerPolicy="no-referrer"
-      onError={() => setHasError(true)}
+      onError={() => {
+        if (attempt === 0 && /^https?:\/\//i.test(resolvedUrl)) {
+          setRetryState({ url: resolvedUrl, attempt: 1, failed: false });
+        } else {
+          setRetryState({ url: resolvedUrl, attempt: 2, failed: true });
+        }
+      }}
       className={className}
     />
   );

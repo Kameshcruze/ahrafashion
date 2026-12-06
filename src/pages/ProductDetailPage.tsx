@@ -28,7 +28,6 @@ import { PageSectionSkeleton } from '../components/ui/Skeleton';
 import { applyProductSeo, clearProductSeoJsonLd } from '../components/seo/RouteSeo';
 import { getImageUrl } from '../lib/storage';
 
-const STANDARD_DRESS_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
 export function ProductDetailPage() {
   const { slug = '' } = useParams();
@@ -136,15 +135,8 @@ export function ProductDetailPage() {
   const isLowStock = !isOutOfStock && product.stock <= product.lowStockAlert;
   const wishlisted = isInWishlist(product.id);
 
-  // Show full XS-XXL scale for sized dresses (disabling unavailable sizes), or product's own sizes for Sarees/Jewellery
   const productHasSizes = product.hasSizes !== false && product.sizes.length > 0;
-  const isStandardSizedDress =
-    productHasSizes && product.categorySlug === 'dresses' && !product.sizes.includes('Free Size');
-  const displayedSizes = !productHasSizes
-    ? []
-    : isStandardSizedDress
-      ? STANDARD_DRESS_SIZES
-      : product.sizes;
+  const displayedSizes = productHasSizes ? product.sizes : [];
 
   const prevImage = () =>
     setActiveImageIdx((i) => (i <= 0 ? galleryImages.length - 1 : i - 1));
@@ -227,17 +219,11 @@ export function ProductDetailPage() {
             to={
               product.categorySlug === 'jewellery'
                 ? '/jewellery'
-                : product.categorySlug === 'dresses'
-                  ? '/dresses'
-                  : `/category/${encodeURIComponent(product.categorySlug)}`
+                : `/category/${encodeURIComponent(product.categorySlug)}`
             }
             className="hover:text-gold-dark transition-colors"
           >
-            {product.categorySlug === 'jewellery'
-              ? 'Jewellery'
-              : product.categorySlug === 'dresses'
-                ? "Women's Dresses"
-                : product.categoryName}
+            {product.categorySlug === 'jewellery' ? 'Jewellery' : product.categoryName}
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-gold/70" aria-hidden="true" />
           <span className="text-espresso font-bold truncate">{product.name}</span>

@@ -18,7 +18,7 @@ export function NotFoundPage() {
         </div>
         <p className="text-sm sm:text-base text-muted leading-relaxed">
           The page you are looking for may have been moved or is no longer available. Continue
-          exploring our curated women&apos;s dresses and jewellery.
+          exploring our curated timeless jewellery collections.
         </p>
 
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">

@@ -228,38 +228,55 @@ export function HomePage() {
       <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
         <SectionHeading title="Shop by Category" italic />
 
-        <div className="mt-10 flex flex-wrap justify-center gap-5 sm:gap-6">
-          {categoryTiles.map((tile) => (
-            <Link
-              key={tile.key}
-              to={tile.to}
-              className="group w-[calc(50%-0.625rem)] sm:w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)] bg-card border border-border rounded-[6px] overflow-hidden shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-soft)] hover:border-gold/60 transition-all duration-200 flex flex-col"
-            >
-              <div className="aspect-[4/4] overflow-hidden">
-                <StorageImage
-                  storagePath={tile.storagePath}
-                  alt={tile.title}
-                  fallbackLabel={tile.title}
-                  fallbackTone={tile.tone}
-                  loading="lazy"
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                />
+        {loading ? (
+          <div className="mt-10 flex flex-wrap justify-center gap-5 sm:gap-6">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="w-[calc(50%-0.625rem)] sm:w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)] bg-card border border-border rounded-[6px] overflow-hidden shadow-[var(--shadow-card)] flex flex-col"
+              >
+                <div className="aspect-[4/4] bg-surface-soft animate-pulse" />
+                <div className="py-4 px-3 space-y-2 flex flex-col items-center">
+                  <div className="h-6 w-28 bg-surface-soft rounded animate-pulse" />
+                  <div className="h-3.5 w-20 bg-surface-soft rounded animate-pulse" />
+                </div>
               </div>
-              <div className="py-4 px-3 text-center">
-                <h3 className="font-serif text-2xl font-medium text-espresso group-hover:text-primary transition-colors">
-                  {tile.title}
-                </h3>
-                <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-espresso border-b border-gold/70 pb-0.5 group-hover:text-gold-dark transition-colors">
-                  <span>View Collection</span>
-                  <ArrowRight
-                    className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"
-                    aria-hidden="true"
+            ))}
+          </div>
+        ) : (
+          <div className="mt-10 flex flex-wrap justify-center gap-5 sm:gap-6">
+            {categoryTiles.map((tile) => (
+              <Link
+                key={tile.key}
+                to={tile.to}
+                className="group w-[calc(50%-0.625rem)] sm:w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)] bg-card border border-border rounded-[6px] overflow-hidden shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-soft)] hover:border-gold/60 transition-all duration-200 flex flex-col"
+              >
+                <div className="aspect-[4/4] overflow-hidden">
+                  <StorageImage
+                    storagePath={tile.storagePath}
+                    alt={tile.title}
+                    fallbackLabel={tile.title}
+                    fallbackTone={tile.tone}
+                    loading="lazy"
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                   />
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
+                </div>
+                <div className="py-4 px-3 text-center">
+                  <h3 className="font-serif text-2xl font-medium text-espresso group-hover:text-primary transition-colors">
+                    {tile.title}
+                  </h3>
+                  <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-espresso border-b border-gold/70 pb-0.5 group-hover:text-gold-dark transition-colors">
+                    <span>View Collection</span>
+                    <ArrowRight
+                      className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* 4. BLACK "TIMELESS JEWELLERY FOR EVERY LOOK" BANNER */}

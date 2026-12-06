@@ -38,10 +38,10 @@ export const PRIMARY_NAV_ITEMS: NavItem[] = [
 
 export const FOOTER_QUICK_LINKS = [
   { label: 'Home', to: '/' },
-  { label: 'Dresses', to: '/dresses' },
   { label: 'Jewellery', to: '/jewellery' },
   { label: 'Collections', to: '/collections' },
   { label: 'New Arrivals', to: '/new-arrivals' },
+  { label: 'Best Sellers', to: '/best-sellers' },
   { label: 'About Us', to: '/about' },
 ];
 
@@ -54,10 +54,8 @@ export const FOOTER_SUPPORT_LINKS = [
 ];
 
 export const SEARCH_QUICK_SUGGESTIONS = [
-  { label: 'Anarkali Sets', to: '/dresses/anarkali', category: 'Dresses' },
-  { label: 'Designer Sarees', to: '/dresses/saree', category: 'Dresses' },
-  { label: 'Festive Kurtis', to: '/dresses/kurti', category: 'Dresses' },
   { label: 'Kundan Necklaces', to: '/jewellery/necklaces', category: 'Jewellery' },
   { label: 'Temple Jhumkas', to: '/jewellery/earrings', category: 'Jewellery' },
   { label: 'Bridal Bangles', to: '/jewellery/bangles', category: 'Jewellery' },
+  { label: 'Bridal Choker Sets', to: '/jewellery/sets', category: 'Jewellery' },
 ];

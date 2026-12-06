@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from './context/ToastContext';
 import { StoreProvider } from './context/StoreContext';
 import { AdminAuthProvider } from './context/AdminAuthContext';
@@ -45,8 +45,8 @@ export default function App() {
                 <Route path="/" element={<HomePage />} />
 
                 {/* Listings */}
-                <Route path="/dresses" element={<ListingPage mode="dresses" />} />
-                <Route path="/dresses/:subcategory" element={<ListingPage mode="dresses" />} />
+                <Route path="/dresses" element={<Navigate to="/collections" replace />} />
+                <Route path="/dresses/:subcategory" element={<Navigate to="/collections" replace />} />
                 <Route path="/jewellery" element={<ListingPage mode="jewellery" />} />
                 <Route path="/jewellery/:subcategory" element={<ListingPage mode="jewellery" />} />
                 <Route path="/category/:categorySlug" element={<ListingPage mode="category" />} />

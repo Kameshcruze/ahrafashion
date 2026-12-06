@@ -108,21 +108,20 @@ export function CartPage() {
             <ShoppingBag className="w-11 h-11 text-gold mx-auto mb-3" strokeWidth={1.4} aria-hidden="true" />
             <h2 className="font-serif text-2xl font-medium text-espresso">Your Cart is Empty</h2>
             <p className="mt-2 text-sm text-muted max-w-md mx-auto">
-              Discover handcrafted women&apos;s dresses and heirloom-inspired jewellery to begin your
-              order.
+              Discover handcrafted heirloom-inspired jewellery to begin your order.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link
-                to="/dresses"
+                to="/jewellery"
                 className="px-6 py-2.5 bg-primary text-cream text-sm font-bold rounded-[4px] hover:bg-chocolate transition-colors"
               >
-                Shop Dresses
+                Shop Jewellery
               </Link>
               <Link
-                to="/jewellery"
+                to="/collections"
                 className="px-6 py-2.5 border border-gold text-espresso text-sm font-bold rounded-[4px] hover:bg-beige transition-colors"
               >
-                Shop Jewellery
+                Explore Collections
               </Link>
             </div>
           </div>

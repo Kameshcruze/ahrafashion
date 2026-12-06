@@ -96,7 +96,7 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
         <div className="max-w-[960px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <form onSubmit={handleSubmit} className="relative flex items-center gap-3">
             <label htmlFor="ahra-live-search" className="sr-only">
-              Search dresses, jewellery, or SKU
+              Search jewellery, collections, or SKU
             </label>
             <div className="relative flex-1">
               <Search
@@ -109,7 +109,7 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search Anarkalis, Sarees, Kundan Necklaces, Jhumkas…"
+                placeholder="Search Necklaces, Temple Jhumkas, Bangles, Bridal Sets…"
                 className="w-full h-12 pl-12 pr-10 bg-cream/70 border border-border rounded-[4px] text-sm text-espresso placeholder:text-muted focus:border-gold focus:bg-card transition-colors"
               />
               {query && (

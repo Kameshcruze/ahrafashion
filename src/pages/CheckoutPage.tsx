@@ -416,21 +416,20 @@ export function CheckoutPage() {
               Your Checkout Bag is Empty
             </h1>
             <p className="mt-2 text-sm text-muted max-w-md mx-auto">
-              Add dresses or jewellery pieces to your cart before proceeding to WhatsApp UPI
-              checkout.
+              Add jewellery pieces to your cart before proceeding to WhatsApp UPI checkout.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link
-                to="/dresses"
+                to="/jewellery"
                 className="px-6 py-2.5 bg-primary text-cream text-sm font-bold rounded-[4px] hover:bg-chocolate transition-colors"
               >
-                Shop Dresses
+                Shop Jewellery
               </Link>
               <Link
-                to="/jewellery"
+                to="/collections"
                 className="px-6 py-2.5 border border-gold text-espresso text-sm font-bold rounded-[4px] hover:bg-beige transition-colors"
               >
-                Shop Jewellery
+                Explore Collections
               </Link>
             </div>
           </div>

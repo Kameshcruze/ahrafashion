@@ -288,11 +288,11 @@ function initPreviewStore(): PreviewAdminStore {
           id: 'oi-1',
           order_id: '90000000-0000-4000-8000-000000000001',
           product_id: products[0]?.id ?? null,
-          name_snapshot: products[0]?.name ?? 'Lavender Embroidered Anarkali Set',
-          sku_snapshot: products[0]?.sku ?? 'AF-DR-101',
-          size: 'M',
+          name_snapshot: products[0]?.name ?? 'Royal Kundan Necklace Set',
+          sku_snapshot: products[0]?.sku ?? 'AF-JW-201',
+          size: 'Free Size',
           qty: 1,
-          unit_price: 2999,
+          unit_price: 1499,
           image_path_snapshot: products[0]?.images[0]?.storage_path ?? null,
         },
       ],
@@ -362,23 +362,23 @@ function initPreviewStore(): PreviewAdminStore {
           id: 'oi-3a',
           order_id: '90000000-0000-4000-8000-000000000003',
           product_id: products[0]?.id ?? null,
-          name_snapshot: products[0]?.name ?? 'Lavender Embroidered Anarkali Set',
-          sku_snapshot: products[0]?.sku ?? 'AF-DR-101',
-          size: 'M',
+          name_snapshot: products[0]?.name ?? 'Royal Kundan Necklace Set',
+          sku_snapshot: products[0]?.sku ?? 'AF-JW-201',
+          size: 'Free Size',
           qty: 1,
-          unit_price: 2999,
+          unit_price: 1499,
           image_path_snapshot: products[0]?.images[0]?.storage_path ?? null,
         },
         {
           id: 'oi-3b',
           order_id: '90000000-0000-4000-8000-000000000003',
-          product_id: products[8]?.id ?? null,
-          name_snapshot: products[8]?.name ?? 'Royal Kundan Necklace Set',
-          sku_snapshot: products[8]?.sku ?? 'AF-JW-201',
+          product_id: products[1]?.id ?? null,
+          name_snapshot: products[1]?.name ?? 'Traditional Temple Jhumka Earrings',
+          sku_snapshot: products[1]?.sku ?? 'AF-JW-202',
           size: 'Free Size',
           qty: 1,
-          unit_price: 1499,
-          image_path_snapshot: products[8]?.images[0]?.storage_path ?? null,
+          unit_price: 699,
+          image_path_snapshot: products[1]?.images[0]?.storage_path ?? null,
         },
       ],
     },
@@ -409,13 +409,13 @@ function initPreviewStore(): PreviewAdminStore {
         {
           id: 'oi-4',
           order_id: '90000000-0000-4000-8000-000000000004',
-          product_id: products[5]?.id ?? null,
-          name_snapshot: products[5]?.name ?? 'Emerald Festive Lehenga Set',
-          sku_snapshot: products[5]?.sku ?? 'AF-DR-106',
-          size: 'S',
+          product_id: products[3]?.id ?? null,
+          name_snapshot: products[3]?.name ?? 'Royal Pearl Choker Bridal Set',
+          sku_snapshot: products[3]?.sku ?? 'AF-JW-204',
+          size: 'Free Size',
           qty: 1,
-          unit_price: 4299,
-          image_path_snapshot: products[5]?.images[0]?.storage_path ?? null,
+          unit_price: 1899,
+          image_path_snapshot: products[3]?.images[0]?.storage_path ?? null,
         },
       ],
     },
@@ -447,11 +447,11 @@ function initPreviewStore(): PreviewAdminStore {
           id: 'oi-5',
           order_id: '90000000-0000-4000-8000-000000000005',
           product_id: products[2]?.id ?? null,
-          name_snapshot: products[2]?.name ?? 'Royal Plum Evening Gown',
-          sku_snapshot: products[2]?.sku ?? 'AF-DR-103',
-          size: 'L',
+          name_snapshot: products[2]?.name ?? 'Antique Gold Kundan Bangles Set',
+          sku_snapshot: products[2]?.sku ?? 'AF-JW-203',
+          size: '2.6',
           qty: 1,
-          unit_price: 3399,
+          unit_price: 1199,
           image_path_snapshot: products[2]?.images[0]?.storage_path ?? null,
         },
       ],
@@ -552,7 +552,7 @@ function initPreviewStore(): PreviewAdminStore {
       id: 'msg-1',
       name: 'Shruti V',
       email: 'shruti.v@example.com',
-      message: 'Hi Ahra team, is the Lavender Anarkali available in XS with matching earrings?',
+      message: 'Hi Ahra team, is the Royal Kundan Necklace Set available with matching temple earrings?',
       created_at: createDaysAgoIso(1),
     },
     {
@@ -894,7 +894,7 @@ export async function adminFetchDashboardStats(token: string): Promise<AdminDash
     if (o.status === 'Cancelled' || o.payment_status !== 'Paid') continue;
     for (const item of o.items) {
       const prod = store.products.find((p) => p.id === item.product_id);
-      const cat = prod?.category_name || 'Dresses';
+      const cat = prod?.category_name || 'Jewellery';
       categoryMap.set(cat, (categoryMap.get(cat) ?? 0) + item.qty * item.unit_price);
     }
   }
@@ -961,7 +961,7 @@ export async function adminFetchReports(
   for (const o of paidOrders) {
     for (const item of o.items) {
       const prod = store.products.find((p) => p.id === item.product_id);
-      const cat = prod?.category_name || 'Dresses';
+      const cat = prod?.category_name || 'Jewellery';
       const cEntry = byCatMap.get(cat) ?? { units: 0, revenue: 0 };
       cEntry.units += item.qty;
       cEntry.revenue += item.qty * item.unit_price;
@@ -1288,7 +1288,7 @@ export async function adminUpsertProduct(
     is_best_seller: payload.is_best_seller,
     created_at: now,
     updated_at: now,
-    category_name: cat?.name ?? 'Dresses',
+    category_name: cat?.name ?? 'Jewellery',
     subcategory_name: sub?.name ?? null,
     images: [],
   };

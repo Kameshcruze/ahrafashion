@@ -273,13 +273,32 @@ export function buildHomeCategoryTiles(
     };
   });
 
+  const anyProductImages = products
+    .map((p) => p.images[0]?.storagePath)
+    .filter((path): path is string => Boolean(path));
+  const anyCategoryImages = topCategories
+    .map((c) => c.mediaPath)
+    .filter((path): path is string => Boolean(path));
+
   const newArrivalImage =
     products.find((p) => p.isNewArrival && p.images[0]?.storagePath)?.images[0]?.storagePath ??
-    'products/ivory-cotton-kurti-set.webp';
+    anyProductImages[0] ??
+    anyCategoryImages[0] ??
+    null;
 
   const bestSellerImage =
     products.find((p) => p.isBestSeller && p.images[0]?.storagePath)?.images[0]?.storagePath ??
-    'products/wine-velvet-evening-gown.webp';
+    products.find(
+      (p) =>
+        p.isFeatured &&
+        p.images[0]?.storagePath &&
+        p.images[0].storagePath !== newArrivalImage,
+    )?.images[0]?.storagePath ??
+    anyProductImages.find((path) => path !== newArrivalImage) ??
+    anyProductImages[0] ??
+    anyCategoryImages.find((path) => path !== newArrivalImage) ??
+    anyCategoryImages[0] ??
+    null;
 
   return [
     ...categoryTiles,
