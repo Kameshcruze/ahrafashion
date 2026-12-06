@@ -9,6 +9,7 @@ import {
   computeResizedDimensions,
   formatFileSize,
   isJewelryCategoryName,
+  recordSecretTap,
   reorderArray,
   resolveProductHasSizes,
   slugifyText,
@@ -111,4 +112,30 @@ test('resolveProductHasSizes respects explicit flag and infers from sizes array 
   assert.equal(resolveProductHasSizes({ sizes: ['S', 'M', 'L'] }), true);
   assert.equal(resolveProductHasSizes({ sizes: [] }), false);
 });
+
+test('recordSecretTap triggers on exact 5th rapid tap and resets after trigger or timeout', () => {
+  let state = { count: 0, lastTapAt: 0 };
+  for (let i = 1; i <= 4; i++) {
+    const res = recordSecretTap(state, i * 300);
+    assert.equal(res.triggered, false);
+    assert.equal(res.nextState.count, i);
+    state = res.nextState;
+  }
+
+  // 5th tap within window triggers and resets
+  const fifth = recordSecretTap(state, 1500);
+  assert.equal(fifth.triggered, true);
+  assert.deepEqual(fifth.nextState, { count: 0, lastTapAt: 0 });
+
+  // Next tap after trigger starts cleanly at count 1
+  const afterReset = recordSecretTap(fifth.nextState, 1800);
+  assert.equal(afterReset.triggered, false);
+  assert.equal(afterReset.nextState.count, 1);
+
+  // Gap larger than window resets counter to 1
+  const timedOut = recordSecretTap({ count: 4, lastTapAt: 1000 }, 4000, { windowMs: 2500 });
+  assert.equal(timedOut.triggered, false);
+  assert.equal(timedOut.nextState.count, 1);
+});
+
 

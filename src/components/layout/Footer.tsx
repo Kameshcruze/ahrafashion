@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Instagram, Mail, Globe } from 'lucide-react';
 import { BrandLogo } from '../ui/BrandLogo';
+import { useSecretAdminShortcut } from '../../hooks/useSecretAdminShortcut';
 import {
   BRAND_CONTACT,
   FOOTER_QUICK_LINKS,
@@ -8,13 +9,20 @@ import {
 } from '../../utils/navigation';
 
 export function Footer() {
+  const handleLogoTap = useSecretAdminShortcut();
+
   return (
     <footer className="bg-chocolate text-[#E0E0E0] border-t border-white/10">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 pb-10">
           {/* Column 1: Brand & Blurb */}
           <div className="lg:col-span-4 space-y-4">
-            <Link to="/" aria-label="AHRA FASHION | JEWELS — Home" className="inline-block">
+            <Link
+              to="/"
+              onClick={handleLogoTap}
+              aria-label="AHRA FASHION | JEWELS — Home"
+              className="inline-block select-none touch-manipulation"
+            >
               <BrandLogo variant="footer" />
             </Link>
             <p className="text-sm text-[#BDBDBD] leading-relaxed max-w-xs">

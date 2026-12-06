@@ -249,3 +249,36 @@ export function resolveProductHasSizes(product: {
   return Array.isArray(product.sizes) && product.sizes.length > 0;
 }
 
+export interface SecretTapState {
+  count: number;
+  lastTapAt: number;
+}
+
+/**
+ * Tracks rapid consecutive clicks/taps within a rolling time window and triggers once
+ * the exact target tap count is reached, then resets the counter.
+ */
+export function recordSecretTap(
+  state: SecretTapState,
+  nowMs: number,
+  options: { requiredTaps?: number; windowMs?: number } = {},
+): { nextState: SecretTapState; triggered: boolean } {
+  const requiredTaps = Math.max(1, options.requiredTaps ?? 5);
+  const windowMs = Math.max(100, options.windowMs ?? 2500);
+  const withinWindow = state.count > 0 && nowMs - state.lastTapAt <= windowMs;
+  const nextCount = withinWindow ? state.count + 1 : 1;
+
+  if (nextCount >= requiredTaps) {
+    return {
+      nextState: { count: 0, lastTapAt: 0 },
+      triggered: true,
+    };
+  }
+
+  return {
+    nextState: { count: nextCount, lastTapAt: nowMs },
+    triggered: false,
+  };
+}
+
+

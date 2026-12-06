@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { AlertTriangle, Loader2, X } from 'lucide-react';
 
 interface ConfirmDeleteModalProps {
@@ -5,7 +6,9 @@ interface ConfirmDeleteModalProps {
   title: string;
   description: string;
   confirmLabel?: string;
+  confirmDisabled?: boolean;
   loading?: boolean;
+  children?: ReactNode;
   onCancel: () => void;
   onConfirm: () => void;
 }
@@ -15,7 +18,9 @@ export function ConfirmDeleteModal({
   title,
   description,
   confirmLabel = 'Delete',
+  confirmDisabled = false,
   loading = false,
+  children,
   onCancel,
   onConfirm,
 }: ConfirmDeleteModalProps) {
@@ -56,6 +61,8 @@ export function ConfirmDeleteModal({
 
         <p className="text-sm text-muted leading-relaxed">{description}</p>
 
+        {children}
+
         <div className="pt-2 flex items-center justify-end gap-2.5">
           <button
             type="button"
@@ -67,7 +74,7 @@ export function ConfirmDeleteModal({
           </button>
           <button
             type="button"
-            disabled={loading}
+            disabled={loading || confirmDisabled}
             onClick={onConfirm}
             className="px-5 py-2 bg-error text-white rounded-[4px] text-xs font-bold hover:opacity-90 disabled:opacity-60 inline-flex items-center gap-1.5"
           >

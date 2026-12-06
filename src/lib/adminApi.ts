@@ -1466,11 +1466,38 @@ export async function adminDeleteCategory(token: string, categoryId: string): Pr
       p_token: token,
       p_category_id: categoryId,
     });
-    if (error) handleSupabaseRpcError(error);
+    if (error) {
+      console.error('[admin_delete_category] RPC error:', error);
+      const code = (error as { code?: string }).code ?? '';
+      const rawMessage = error.message ?? '';
+      if (code === '23503' || /foreign key|products_category_id_fkey/i.test(rawMessage)) {
+        throw new Error(
+          'This category still has products assigned to it. Move or delete those products first.',
+        );
+      }
+      if (code === 'PGRST202' || /could not find the function/i.test(rawMessage)) {
+        throw new Error(
+          'Category deletion service is unavailable. Please refresh the page and try again.',
+        );
+      }
+      handleSupabaseRpcError(error);
+    }
     return;
   }
   const store = assertPreviewToken(token);
-  store.categories = store.categories.filter((c) => c.id !== categoryId);
+  if (store.products.some((p) => p.category_id === categoryId)) {
+    throw new Error(
+      'This category still has products assigned to it. Move or delete those products first.',
+    );
+  }
+  store.products = store.products.map((p) =>
+    p.subcategory_id === categoryId
+      ? { ...p, subcategory_id: null, subcategory_name: null }
+      : p,
+  );
+  store.categories = store.categories
+    .filter((c) => c.id !== categoryId)
+    .map((c) => (c.parent_id === categoryId ? { ...c, parent_id: null } : c));
 }
 
 // ============================================================================

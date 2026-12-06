@@ -1,14 +1,17 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Edit3, Loader2, Plus, Save, Trash2, X } from 'lucide-react';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useToast } from '../../context/ToastContext';
 import {
   adminDeleteCategory,
   adminListCategories,
+  adminListProducts,
   adminUpsertCategory,
+  adminUpsertProduct,
   type AdminCategoryRow,
+  type AdminProductRow,
 } from '../../lib/adminApi';
-import { slugifyText } from '../../utils/adminHelpers';
+import { resolveProductHasSizes, slugifyText } from '../../utils/adminHelpers';
 import { ImageUploader, type UploadedImageItem } from '../../components/admin/ImageUploader';
 import { StorageImage } from '../../components/ui/StorageImage';
 import { ConfirmDeleteModal } from '../../components/admin/ConfirmDeleteModal';
@@ -18,6 +21,7 @@ export function AdminCategoriesPage() {
   const { showToast } = useToast();
 
   const [categories, setCategories] = useState<AdminCategoryRow[]>([]);
+  const [products, setProducts] = useState<AdminProductRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -30,14 +34,19 @@ export function AdminCategoriesPage() {
   const [imageItems, setImageItems] = useState<UploadedImageItem[]>([]);
 
   const [deleteTarget, setDeleteTarget] = useState<AdminCategoryRow | null>(null);
+  const [reassignCategoryId, setReassignCategoryId] = useState('');
   const [deleting, setDeleting] = useState(false);
 
   const loadCategories = useCallback(async () => {
     if (!token) return;
     setLoading(true);
     try {
-      const list = await adminListCategories(token);
+      const [list, prodList] = await Promise.all([
+        adminListCategories(token),
+        adminListProducts(token).catch(() => [] as AdminProductRow[]),
+      ]);
       setCategories(list);
+      setProducts(prodList);
     } catch (err) {
       showToast({
         type: 'error',
@@ -52,6 +61,27 @@ export function AdminCategoriesPage() {
   useEffect(() => {
     void loadCategories();
   }, [loadCategories]);
+
+  const linkedProducts = useMemo(() => {
+    if (!deleteTarget) return [];
+    return products.filter((p) => p.category_id === deleteTarget.id);
+  }, [deleteTarget, products]);
+
+  const reassignmentTargets = useMemo(() => {
+    if (!deleteTarget) return [];
+    const otherTopLevel = categories.filter((c) => !c.parent_id && c.id !== deleteTarget.id);
+    if (otherTopLevel.length > 0) return otherTopLevel;
+    return categories.filter((c) => c.id !== deleteTarget.id);
+  }, [categories, deleteTarget]);
+
+  const openDeleteModal = (cat: AdminCategoryRow) => {
+    setDeleteTarget(cat);
+    const otherTopLevel = categories.filter((c) => !c.parent_id && c.id !== cat.id);
+    const fallbackTargets = otherTopLevel.length > 0
+      ? otherTopLevel
+      : categories.filter((c) => c.id !== cat.id);
+    setReassignCategoryId(fallbackTargets[0]?.id ?? '');
+  };
 
   const resetForm = () => {
     setEditingId(null);
@@ -121,8 +151,63 @@ export function AdminCategoriesPage() {
     if (!token || !deleteTarget) return;
     setDeleting(true);
     try {
+      // If products are still assigned to this category, reassign them first so the FK constraint allows deletion
+      const latestProducts =
+        linkedProducts.length > 0
+          ? linkedProducts
+          : (await adminListProducts(token, { categoryId: deleteTarget.id }).catch(() => [])).filter(
+              (p) => p.category_id === deleteTarget.id,
+            );
+
+      if (latestProducts.length > 0) {
+        const targetId = reassignCategoryId || reassignmentTargets[0]?.id || '';
+        if (!targetId) {
+          throw new Error(
+            'This category still has assigned products. Create another category or delete those products first.',
+          );
+        }
+
+        for (const prod of latestProducts) {
+          const keepSub =
+            prod.subcategory_id &&
+            prod.subcategory_id !== deleteTarget.id &&
+            categories.some((c) => c.id === prod.subcategory_id && c.parent_id === targetId);
+
+          await adminUpsertProduct(token, {
+            id: prod.id,
+            name: prod.name,
+            slug: prod.slug,
+            sku: prod.sku,
+            category_id: targetId,
+            subcategory_id: keepSub ? prod.subcategory_id : null,
+            description: prod.description ?? '',
+            price: prod.price,
+            discount_type: prod.discount_type ?? null,
+            discount_value: prod.discount_value ?? null,
+            sale_price: prod.sale_price ?? null,
+            stock: prod.stock ?? 0,
+            low_stock_alert: prod.low_stock_alert ?? 5,
+            hasSizes: resolveProductHasSizes(prod),
+            sizes: prod.sizes ?? [],
+            colors: prod.colors ?? [],
+            is_active: prod.is_active,
+            is_featured: prod.is_featured,
+            is_new_arrival: prod.is_new_arrival,
+            is_best_seller: prod.is_best_seller,
+          });
+        }
+      }
+
       await adminDeleteCategory(token, deleteTarget.id);
-      showToast({ type: 'success', title: 'Category deleted', description: deleteTarget.name });
+      const reassignedCat = categories.find((c) => c.id === (reassignCategoryId || reassignmentTargets[0]?.id));
+      showToast({
+        type: 'success',
+        title: 'Category deleted',
+        description:
+          latestProducts.length > 0 && reassignedCat
+            ? `"${deleteTarget.name}" deleted and ${latestProducts.length} ${latestProducts.length === 1 ? 'product' : 'products'} moved to ${reassignedCat.name}.`
+            : deleteTarget.name,
+      });
       setDeleteTarget(null);
       if (editingId === deleteTarget.id) resetForm();
       void loadCategories();
@@ -130,7 +215,7 @@ export function AdminCategoriesPage() {
       showToast({
         type: 'error',
         title: 'Cannot delete category',
-        description: err instanceof Error ? err.message : 'Remove linked products first.',
+        description: err instanceof Error ? err.message : 'Remove or reassign linked products first.',
       });
     } finally {
       setDeleting(false);
@@ -336,7 +421,7 @@ export function AdminCategoriesPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => setDeleteTarget(cat)}
+                              onClick={() => openDeleteModal(cat)}
                               aria-label={`Delete ${cat.name}`}
                               className="p-1.5 rounded-[4px] border border-border bg-cream text-muted hover:text-error hover:border-error/50"
                             >
@@ -357,11 +442,45 @@ export function AdminCategoriesPage() {
       <ConfirmDeleteModal
         open={Boolean(deleteTarget)}
         title="Delete Category"
-        description={`Delete "${deleteTarget?.name ?? ''}"? Categories with assigned products cannot be deleted until reassigned.`}
+        description={
+          linkedProducts.length > 0
+            ? reassignmentTargets.length > 0
+              ? `"${deleteTarget?.name ?? ''}" currently has ${linkedProducts.length} assigned ${linkedProducts.length === 1 ? 'product' : 'products'}. Choose another category to move ${linkedProducts.length === 1 ? 'it' : 'them'} to before deleting.`
+              : `"${deleteTarget?.name ?? ''}" currently has ${linkedProducts.length} assigned ${linkedProducts.length === 1 ? 'product' : 'products'} and is the only remaining category. Create another category or delete ${linkedProducts.length === 1 ? 'that product' : 'those products'} first.`
+            : `Delete "${deleteTarget?.name ?? ''}"? This action cannot be undone.`
+        }
+        confirmLabel={
+          linkedProducts.length > 0 && reassignmentTargets.length > 0 ? 'Move & Delete' : 'Delete'
+        }
+        confirmDisabled={linkedProducts.length > 0 && reassignmentTargets.length === 0}
         loading={deleting}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={confirmDelete}
-      />
+      >
+        {linkedProducts.length > 0 && reassignmentTargets.length > 0 && (
+          <div className="space-y-1.5 pt-1">
+            <label
+              htmlFor="reassign-category-select"
+              className="block text-xs font-bold text-espresso"
+            >
+              Move assigned products to
+            </label>
+            <select
+              id="reassign-category-select"
+              value={reassignCategoryId}
+              onChange={(e) => setReassignCategoryId(e.target.value)}
+              disabled={deleting}
+              className="w-full h-10 px-2.5 bg-cream/70 border border-border rounded-[4px] text-xs font-bold text-espresso focus:border-gold"
+            >
+              {reassignmentTargets.map((target) => (
+                <option key={target.id} value={target.id}>
+                  {target.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </ConfirmDeleteModal>
     </div>
   );
 }

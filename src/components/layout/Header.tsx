@@ -4,12 +4,14 @@ import { Search, User, Heart, ShoppingBag, Menu, ChevronDown } from 'lucide-reac
 import { BrandLogo } from '../ui/BrandLogo';
 import { PRIMARY_NAV_ITEMS } from '../../utils/navigation';
 import { useStore } from '../../context/StoreContext';
+import { useSecretAdminShortcut } from '../../hooks/useSecretAdminShortcut';
 import { SearchOverlay } from './SearchOverlay';
 import { MobileMenuDrawer } from './MobileMenuDrawer';
 
 export function Header() {
   const { pathname } = useLocation();
   const { cartCount, wishlistCount } = useStore();
+  const handleLogoTap = useSecretAdminShortcut();
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -69,8 +71,9 @@ export function Header() {
           {/* Brand Logo */}
           <Link
             to="/"
+            onClick={handleLogoTap}
             aria-label="AHRA FASHION | JEWELS — Home"
-            className="shrink-0 py-1 focus-visible:outline-gold"
+            className="shrink-0 py-1 focus-visible:outline-gold select-none touch-manipulation"
           >
             <span className="hidden lg:inline-flex">
               <BrandLogo variant="header" />
