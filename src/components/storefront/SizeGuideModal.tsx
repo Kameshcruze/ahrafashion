@@ -4,7 +4,7 @@ import { X, Ruler } from 'lucide-react';
 interface SizeGuideModalProps {
   isOpen: boolean;
   onClose: () => void;
-  category: 'dresses' | 'jewellery';
+  category: string;
 }
 
 const DRESS_SIZE_ROWS = [

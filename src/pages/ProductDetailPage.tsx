@@ -224,10 +224,20 @@ export function ProductDetailPage() {
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-gold/70" aria-hidden="true" />
           <Link
-            to={product.categorySlug === 'jewellery' ? '/jewellery' : '/dresses'}
+            to={
+              product.categorySlug === 'jewellery'
+                ? '/jewellery'
+                : product.categorySlug === 'dresses'
+                  ? '/dresses'
+                  : `/category/${encodeURIComponent(product.categorySlug)}`
+            }
             className="hover:text-gold-dark transition-colors"
           >
-            {product.categorySlug === 'jewellery' ? 'Jewellery' : "Women's Dresses"}
+            {product.categorySlug === 'jewellery'
+              ? 'Jewellery'
+              : product.categorySlug === 'dresses'
+                ? "Women's Dresses"
+                : product.categoryName}
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-gold/70" aria-hidden="true" />
           <span className="text-espresso font-bold truncate">{product.name}</span>

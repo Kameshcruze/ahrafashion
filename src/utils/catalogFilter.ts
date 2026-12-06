@@ -6,7 +6,7 @@ export interface StorefrontProduct {
   slug: string;
   sku: string;
   categoryId: string;
-  categorySlug: 'dresses' | 'jewellery';
+  categorySlug: string;
   categoryName: string;
   subcategoryId: string | null;
   subcategorySlug: string;
@@ -37,7 +37,7 @@ export interface StorefrontProduct {
 }
 
 export interface ProductFilterCriteria {
-  parentCategory?: 'dresses' | 'jewellery' | 'all';
+  parentCategory?: string;
   selectedSubcategories?: string[];
   selectedSizes?: string[];
   selectedColors?: string[];
@@ -91,7 +91,10 @@ export function filterAndSortProducts(
   const filtered = products.filter((product) => {
     if (!product.isActive) return false;
 
-    if (parentCategory !== 'all' && product.categorySlug !== parentCategory) {
+    if (
+      parentCategory !== 'all' &&
+      product.categorySlug.toLowerCase() !== parentCategory.toLowerCase()
+    ) {
       return false;
     }
 
@@ -191,14 +194,182 @@ export function paginateItems<T>(
 
 export function computeSubcategoryCounts(
   products: StorefrontProduct[],
-  parentCategory: 'dresses' | 'jewellery' | 'all' = 'all',
+  parentCategory: string = 'all',
 ): Record<string, number> {
   const counts: Record<string, number> = {};
+  const normalizedParent = parentCategory.toLowerCase();
   for (const product of products) {
     if (!product.isActive) continue;
-    if (parentCategory !== 'all' && product.categorySlug !== parentCategory) continue;
+    if (normalizedParent !== 'all' && product.categorySlug.toLowerCase() !== normalizedParent) continue;
     const key = product.subcategorySlug.toLowerCase();
     counts[key] = (counts[key] ?? 0) + 1;
   }
   return counts;
 }
+
+export interface HomeCategoryInput {
+  id: string;
+  name: string;
+  slug: string;
+  parentId: string | null;
+  mediaPath: string | null;
+  sortOrder: number;
+}
+
+export interface HomeCategoryTile {
+  key: string;
+  title: string;
+  to: string;
+  storagePath: string | null;
+  tone: 'lavender' | 'gold' | 'cream' | 'plum';
+}
+
+export interface HomeFeaturedTab {
+  key: string;
+  label: string;
+  kind: 'all' | 'category' | 'new-arrivals';
+  categoryId?: string;
+  categorySlug?: string;
+}
+
+const TILE_TONES: Array<'lavender' | 'gold' | 'cream' | 'plum'> = [
+  'lavender',
+  'gold',
+  'cream',
+  'plum',
+];
+
+export function getCategoryRoutePath(slug: string): string {
+  const clean = slug.trim().toLowerCase();
+  if (clean === 'dresses') return '/dresses';
+  if (clean === 'jewellery') return '/jewellery';
+  return `/category/${encodeURIComponent(clean)}`;
+}
+
+export function buildHomeCategoryTiles(
+  categories: HomeCategoryInput[],
+  products: StorefrontProduct[],
+): HomeCategoryTile[] {
+  const topCategories = categories
+    .filter((c) => !c.parentId)
+    .slice()
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+
+  const categoryTiles: HomeCategoryTile[] = topCategories.map((cat, idx) => {
+    const slugLower = cat.slug.trim().toLowerCase();
+    const fallbackProductImage =
+      products.find(
+        (p) =>
+          (p.categoryId === cat.id || p.categorySlug.toLowerCase() === slugLower) &&
+          p.images[0]?.storagePath,
+      )?.images[0]?.storagePath ?? null;
+
+    return {
+      key: `cat-${cat.id}`,
+      title: cat.name,
+      to: getCategoryRoutePath(cat.slug),
+      storagePath: cat.mediaPath || fallbackProductImage,
+      tone: TILE_TONES[idx % TILE_TONES.length],
+    };
+  });
+
+  const newArrivalImage =
+    products.find((p) => p.isNewArrival && p.images[0]?.storagePath)?.images[0]?.storagePath ??
+    'products/ivory-cotton-kurti-set.webp';
+
+  const bestSellerImage =
+    products.find((p) => p.isBestSeller && p.images[0]?.storagePath)?.images[0]?.storagePath ??
+    'products/wine-velvet-evening-gown.webp';
+
+  return [
+    ...categoryTiles,
+    {
+      key: 'new-arrivals',
+      title: 'New Arrivals',
+      to: '/new-arrivals',
+      storagePath: newArrivalImage,
+      tone: 'cream',
+    },
+    {
+      key: 'best-sellers',
+      title: 'Bestsellers',
+      to: '/best-sellers',
+      storagePath: bestSellerImage,
+      tone: 'plum',
+    },
+  ];
+}
+
+export function buildHomeFeaturedTabs(categories: HomeCategoryInput[]): HomeFeaturedTab[] {
+  const topCategories = categories
+    .filter((c) => !c.parentId)
+    .slice()
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+
+  return [
+    { key: 'all', label: 'All', kind: 'all' },
+    ...topCategories.map((cat) => ({
+      key: `cat:${cat.slug.trim().toLowerCase()}`,
+      label: cat.name,
+      kind: 'category' as const,
+      categoryId: cat.id,
+      categorySlug: cat.slug.trim().toLowerCase(),
+    })),
+    { key: 'new-arrivals', label: 'New Arrivals', kind: 'new-arrivals' },
+  ];
+}
+
+export function selectFeaturedTabProducts(
+  products: StorefrontProduct[],
+  tabs: HomeFeaturedTab[],
+  activeTabKey: string,
+  limit = 5,
+): StorefrontProduct[] {
+  const activeTab = tabs.find((t) => t.key === activeTabKey) ?? tabs[0];
+  if (!activeTab) return products.slice(0, limit);
+
+  if (activeTab.kind === 'category') {
+    const slugLower = (activeTab.categorySlug ?? '').toLowerCase();
+    return products
+      .filter(
+        (p) =>
+          (activeTab.categoryId && p.categoryId === activeTab.categoryId) ||
+          p.categorySlug.toLowerCase() === slugLower,
+      )
+      .slice(0, limit);
+  }
+
+  if (activeTab.kind === 'new-arrivals') {
+    return products.filter((p) => p.isNewArrival).slice(0, limit);
+  }
+
+  // "All" tab: interleave across all categories present in the featured/bestseller pool
+  const pool = products.filter((p) => p.isFeatured || p.isBestSeller);
+  const source = pool.length > 0 ? pool : products;
+
+  const grouped = new Map<string, StorefrontProduct[]>();
+  for (const tab of tabs) {
+    if (tab.kind === 'category' && tab.categorySlug) {
+      grouped.set(tab.categorySlug, []);
+    }
+  }
+  for (const p of source) {
+    const key = p.categorySlug.toLowerCase();
+    const bucket = grouped.get(key) ?? [];
+    bucket.push(p);
+    grouped.set(key, bucket);
+  }
+
+  const buckets = Array.from(grouped.values()).filter((b) => b.length > 0);
+  const mixed: StorefrontProduct[] = [];
+  const maxLen = buckets.reduce((max, b) => Math.max(max, b.length), 0);
+  for (let i = 0; i < maxLen && mixed.length < limit; i += 1) {
+    for (const bucket of buckets) {
+      if (bucket[i] && mixed.length < limit) {
+        mixed.push(bucket[i]);
+      }
+    }
+  }
+  return mixed;
+}
+

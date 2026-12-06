@@ -6,7 +6,7 @@ export interface StorefrontCategory {
   name: string;
   slug: string;
   parentId: string | null;
-  parentSlug: 'dresses' | 'jewellery' | null;
+  parentSlug: string | null;
   mediaPath: string | null;
   sortOrder: number;
 }

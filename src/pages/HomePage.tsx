@@ -8,61 +8,48 @@ import { StorageImage } from '../components/ui/StorageImage';
 import { BannerSkeleton, ProductGridSkeleton } from '../components/ui/Skeleton';
 import { ProductCard } from '../components/storefront/ProductCard';
 import {
+  fetchCategories,
   fetchHeroSlides,
   fetchJewelleryBanner,
   fetchProducts,
 } from '../lib/storefrontApi';
-import type { StorefrontBanner, StorefrontHeroSlide } from '../data/seedCatalog';
-import type { StorefrontProduct } from '../utils/catalogFilter';
-
-const CATEGORY_TILES = [
-  {
-    title: 'Dresses',
-    to: '/dresses',
-    storagePath: 'products/lavender-anarkali-set.webp',
-    tone: 'lavender' as const,
-  },
-  {
-    title: 'Jewellery',
-    to: '/jewellery',
-    storagePath: 'products/royal-kundan-necklace-set.webp',
-    tone: 'gold' as const,
-  },
-  {
-    title: 'New Arrivals',
-    to: '/new-arrivals',
-    storagePath: 'products/ivory-cotton-kurti-set.webp',
-    tone: 'cream' as const,
-  },
-  {
-    title: 'Bestsellers',
-    to: '/best-sellers',
-    storagePath: 'products/wine-velvet-evening-gown.webp',
-    tone: 'plum' as const,
-  },
-];
-
-const FEATURED_TABS = ['All', 'Dresses', 'Jewellery', 'New Arrivals'] as const;
-type FeaturedTab = (typeof FEATURED_TABS)[number];
+import type {
+  StorefrontBanner,
+  StorefrontCategory,
+  StorefrontHeroSlide,
+} from '../data/seedCatalog';
+import {
+  buildHomeCategoryTiles,
+  buildHomeFeaturedTabs,
+  selectFeaturedTabProducts,
+  type StorefrontProduct,
+} from '../utils/catalogFilter';
 
 export function HomePage() {
   const [slides, setSlides] = useState<StorefrontHeroSlide[]>([]);
   const [banner, setBanner] = useState<StorefrontBanner | null>(null);
+  const [categories, setCategories] = useState<StorefrontCategory[]>([]);
   const [products, setProducts] = useState<StorefrontProduct[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [currentSlide, setCurrentSlide] = useState(0);
   const [carouselPaused, setCarouselPaused] = useState(false);
-  const [activeTab, setActiveTab] = useState<FeaturedTab>('All');
+  const [activeTab, setActiveTab] = useState<string>('all');
   const [newArrivalPage, setNewArrivalPage] = useState(0);
 
   useEffect(() => {
     let active = true;
-    Promise.all([fetchHeroSlides(), fetchJewelleryBanner(), fetchProducts()])
-      .then(([loadedSlides, loadedBanner, loadedProducts]) => {
+    Promise.all([
+      fetchHeroSlides(),
+      fetchJewelleryBanner(),
+      fetchCategories(),
+      fetchProducts(),
+    ])
+      .then(([loadedSlides, loadedBanner, loadedCategories, loadedProducts]) => {
         if (!active) return;
         setSlides(loadedSlides);
         setBanner(loadedBanner);
+        setCategories(loadedCategories);
         setProducts(loadedProducts);
         setLoading(false);
       })
@@ -93,29 +80,17 @@ export function HomePage() {
     return () => clearInterval(timer);
   }, [totalSlides, carouselPaused, goToNextSlide]);
 
-  const featuredProducts = useMemo(() => {
-    if (activeTab === 'Dresses') {
-      return products.filter((p) => p.categorySlug === 'dresses').slice(0, 5);
-    }
-    if (activeTab === 'Jewellery') {
-      return products.filter((p) => p.categorySlug === 'jewellery').slice(0, 5);
-    }
-    if (activeTab === 'New Arrivals') {
-      return products.filter((p) => p.isNewArrival).slice(0, 5);
-    }
-    // "All" tab: interleave Dresses and Jewellery like the curated desktop design
-    const pool = products.filter((p) => p.isFeatured || p.isBestSeller);
-    const source = pool.length > 0 ? pool : products;
-    const dresses = source.filter((p) => p.categorySlug === 'dresses');
-    const jewellery = source.filter((p) => p.categorySlug === 'jewellery');
-    const mixed: StorefrontProduct[] = [];
-    const maxLen = Math.max(dresses.length, jewellery.length);
-    for (let i = 0; i < maxLen && mixed.length < 5; i += 1) {
-      if (dresses[i] && mixed.length < 5) mixed.push(dresses[i]);
-      if (jewellery[i] && mixed.length < 5) mixed.push(jewellery[i]);
-    }
-    return mixed;
-  }, [products, activeTab]);
+  const categoryTiles = useMemo(
+    () => buildHomeCategoryTiles(categories, products),
+    [categories, products],
+  );
+
+  const featuredTabs = useMemo(() => buildHomeFeaturedTabs(categories), [categories]);
+
+  const featuredProducts = useMemo(
+    () => selectFeaturedTabProducts(products, featuredTabs, activeTab, 5),
+    [products, featuredTabs, activeTab],
+  );
 
   const newArrivals = useMemo(
     () => products.filter((p) => p.isNewArrival),
@@ -254,9 +229,9 @@ export function HomePage() {
         <SectionHeading title="Shop by Category" italic />
 
         <div className="mt-10 grid grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
-          {CATEGORY_TILES.map((tile) => (
+          {categoryTiles.map((tile) => (
             <Link
-              key={tile.to}
+              key={tile.key}
               to={tile.to}
               className="group bg-card border border-border rounded-[6px] overflow-hidden shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-soft)] hover:border-gold/60 transition-all duration-200 flex flex-col"
             >
@@ -326,22 +301,22 @@ export function HomePage() {
           role="tablist"
           aria-label="Featured product category tabs"
         >
-          {FEATURED_TABS.map((tab) => {
-            const selected = activeTab === tab;
+          {featuredTabs.map((tab) => {
+            const selected = activeTab === tab.key;
             return (
               <button
-                key={tab}
+                key={tab.key}
                 type="button"
                 role="tab"
                 aria-selected={selected}
-                onClick={() => setActiveTab(tab)}
+                onClick={() => setActiveTab(tab.key)}
                 className={`px-5 py-1.5 text-sm rounded-[4px] transition-colors whitespace-nowrap ${
                   selected
                     ? 'bg-primary text-white font-bold shadow-xs'
                     : 'text-muted hover:text-primary hover:bg-beige font-normal'
                 }`}
               >
-                {tab}
+                {tab.label}
               </button>
             );
           })}

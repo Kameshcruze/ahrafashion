@@ -1,4 +1,4 @@
-export type ProductCategory = 'dresses' | 'jewellery';
+export type ProductCategory = string;
 
 export interface Product {
   id: string;

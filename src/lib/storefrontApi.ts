@@ -119,8 +119,7 @@ export async function fetchCategories(): Promise<StorefrontCategory[]> {
     const media = unwrapOne<{ storage_path: string }>(row.media as RawRelation<{ storage_path: string }>);
     const parentId = (row.parent_id as string | null) ?? null;
     const parentSlugRaw = parentId ? byId.get(parentId)?.slug : null;
-    const parentSlug =
-      parentSlugRaw === 'dresses' || parentSlugRaw === 'jewellery' ? parentSlugRaw : null;
+    const parentSlug = parentSlugRaw ? parentSlugRaw.toLowerCase() : null;
 
     return {
       id: row.id as string,
@@ -186,7 +185,7 @@ export async function fetchProducts(): Promise<StorefrontProduct[]> {
       })
       .sort((a, b) => Number(b.isMain) - Number(a.isMain) || a.position - b.position);
 
-    const catSlug = category?.slug === 'jewellery' ? 'jewellery' : 'dresses';
+    const catSlug = category?.slug?.trim().toLowerCase() || 'uncategorized';
     const sizes = Array.isArray(row.sizes) ? (row.sizes as string[]) : [];
 
     return {
@@ -196,10 +195,10 @@ export async function fetchProducts(): Promise<StorefrontProduct[]> {
       sku: row.sku as string,
       categoryId: (row.category_id as string) || '',
       categorySlug: catSlug,
-      categoryName: category?.name ?? (catSlug === 'jewellery' ? 'Jewellery' : 'Dresses'),
+      categoryName: category?.name ?? (catSlug === 'jewellery' ? 'Jewellery' : 'Collection'),
       subcategoryId: (row.subcategory_id as string | null) ?? null,
-      subcategorySlug: subcategory?.slug ?? catSlug,
-      subcategoryName: subcategory?.name ?? (catSlug === 'jewellery' ? 'Jewellery' : 'Dresses'),
+      subcategorySlug: subcategory?.slug?.trim().toLowerCase() || catSlug,
+      subcategoryName: subcategory?.name ?? (category?.name ?? 'Collection'),
       description: (row.description as string) || '',
       price: Number(row.price ?? 0),
       discountType: (row.discount_type as 'percent' | 'flat' | null) ?? null,

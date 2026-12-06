@@ -49,6 +49,8 @@ export default function App() {
                 <Route path="/dresses/:subcategory" element={<ListingPage mode="dresses" />} />
                 <Route path="/jewellery" element={<ListingPage mode="jewellery" />} />
                 <Route path="/jewellery/:subcategory" element={<ListingPage mode="jewellery" />} />
+                <Route path="/category/:categorySlug" element={<ListingPage mode="category" />} />
+                <Route path="/category/:categorySlug/:subcategory" element={<ListingPage mode="category" />} />
                 <Route path="/collections" element={<ListingPage mode="collections" />} />
                 <Route path="/new-arrivals" element={<ListingPage mode="new-arrivals" />} />
                 <Route path="/best-sellers" element={<ListingPage mode="best-sellers" />} />

@@ -17,7 +17,7 @@ import { useToast } from '../../context/ToastContext';
 import { adminDeleteMedia, uploadWebpMediaPipeline } from '../../lib/adminApi';
 import { prepareAndConvertImageStages } from '../../lib/imageUploadPipeline';
 import { getImageUrl } from '../../lib/storage';
-import { formatFileSize, reorderArray } from '../../utils/adminHelpers';
+import { reorderArray } from '../../utils/adminHelpers';
 import { StorageImage } from '../ui/StorageImage';
 
 export interface UploadedImageItem {
@@ -57,7 +57,7 @@ export function ImageUploader({
   onChange,
   multiple = true,
   label = 'Upload Photos',
-  helperText = 'Drag & drop photos here (JPG, PNG, WebP, or HEIC, up to 10 MB each). Converted to WebP automatically.',
+  helperText = 'Supported formats: JPG, PNG, WebP, HEIC. Up to 10 MB each.',
 }: ImageUploaderProps) {
   const { token } = useAdminAuth();
   const { showToast } = useToast();
@@ -101,7 +101,7 @@ export function ImageUploader({
   const runUploadForSingleTask = async (taskId: string, file: File, activeToken: string) => {
     updateTask(taskId, {
       progress: 8,
-      stage: 'Validating file…',
+      stage: 'Uploading...',
       status: 'uploading',
       error: undefined,
     });
@@ -110,13 +110,13 @@ export function ImageUploader({
       // Stages (a) validation, (b) main WebP conversion, (c) 480px thumbnail WebP conversion
       const converted = await prepareAndConvertImageStages({
         file,
-        onProgress: (percent, stage) => updateTask(taskId, { progress: percent, stage }),
+        onProgress: (percent) => updateTask(taskId, { progress: percent, stage: 'Uploading...' }),
       });
 
       updateTask(taskId, {
         webpSize: converted.mainBlob.size,
         progress: 35,
-        stage: 'Requesting signed upload URL…',
+        stage: 'Uploading...',
       });
 
       // Stages (d) Edge Function, (e) main upload, (f) thumbnail upload, (g) register_media RPC
@@ -127,7 +127,7 @@ export function ImageUploader({
         thumbBlob: converted.thumbBlob,
         width: converted.width,
         height: converted.height,
-        onProgress: (percent, stage) => updateTask(taskId, { progress: percent, stage }),
+        onProgress: (percent) => updateTask(taskId, { progress: percent, stage: 'Uploading...' }),
       });
 
       const uploadedItem: UploadedImageItem = {
@@ -145,13 +145,13 @@ export function ImageUploader({
       updateTask(taskId, {
         progress: 100,
         status: 'success',
-        stage: `Uploaded · ${formatFileSize(file.size)} → ${formatFileSize(registered.size_bytes)} WebP`,
+        stage: 'Done',
         webpSize: registered.size_bytes,
       });
 
       return true;
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed at step: Upload (unknown error)';
+    } catch {
+      const msg = 'Upload failed. Please try again.';
       // Keep progress bar at the stage where it failed instead of jumping to 100%
       setTasks((prev) =>
         prev.map((t) =>
@@ -193,7 +193,7 @@ export function ImageUploader({
           fileName: file.name,
           originalSize: file.size,
           progress: 5,
-          stage: 'Starting…',
+          stage: 'Uploading...',
           status: 'uploading',
         },
       ]);
@@ -362,7 +362,11 @@ export function ImageUploader({
 
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="text-muted tabular-nums">
-                    {task.status === 'success' ? 'Done' : `${task.progress}%`}
+                    {task.status === 'success'
+                      ? 'Done'
+                      : task.status === 'uploading'
+                        ? `Uploading... ${task.progress}%`
+                        : `${task.progress}%`}
                   </span>
                   {task.status === 'error' && (
                     <button
@@ -400,24 +404,11 @@ export function ImageUploader({
                 />
               </div>
 
-              <div className="flex items-start justify-between gap-2">
-                <p
-                  className={`text-[11px] break-words ${
-                    task.status === 'error'
-                      ? 'text-error font-bold'
-                      : task.status === 'success'
-                        ? 'text-success font-bold'
-                        : 'text-muted'
-                  }`}
-                >
-                  {task.error || task.stage}
+              {task.status === 'error' && (
+                <p className="text-[11px] break-words text-error font-bold">
+                  {task.error || 'Upload failed. Please try again.'}
                 </p>
-                {task.webpSize != null && task.status === 'uploading' && (
-                  <span className="text-[11px] text-muted tabular-nums shrink-0">
-                    {formatFileSize(task.originalSize)} → {formatFileSize(task.webpSize)}
-                  </span>
-                )}
-              </div>
+              )}
             </div>
           ))}
         </div>
@@ -482,15 +473,6 @@ export function ImageUploader({
                 </div>
 
                 <div className="p-2 space-y-1.5 bg-card">
-                  {item.original_size != null && item.webp_size != null && (
-                    <p className="text-[10px] text-muted tabular-nums flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3 text-success shrink-0" aria-hidden="true" />
-                      <span>
-                        {formatFileSize(item.original_size)} → {formatFileSize(item.webp_size)}
-                      </span>
-                    </p>
-                  )}
-
                   <div className="flex items-center justify-between gap-1.5">
                     {multiple ? (
                       <button

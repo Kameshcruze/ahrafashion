@@ -22,7 +22,7 @@ import { ProductGridSkeleton } from '../components/ui/Skeleton';
 import { StorageImage } from '../components/ui/StorageImage';
 
 interface ListingPageProps {
-  mode: 'dresses' | 'jewellery' | 'new-arrivals' | 'best-sellers' | 'collections';
+  mode: 'dresses' | 'jewellery' | 'category' | 'new-arrivals' | 'best-sellers' | 'collections';
 }
 
 const SIZE_OPTIONS = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free Size'];
@@ -32,7 +32,7 @@ const MAX_PRICE = 4999;
 const PAGE_SIZE = 6;
 
 export function ListingPage({ mode }: ListingPageProps) {
-  const { subcategory } = useParams();
+  const { categorySlug, subcategory } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -64,7 +64,7 @@ export function ListingPage({ mode }: ListingPageProps) {
       setSelectedSubcategories([]);
     }
     setCurrentPage(1);
-  }, [subcategory, mode]);
+  }, [subcategory, mode, categorySlug]);
 
   useEffect(() => {
     let active = true;
@@ -84,14 +84,29 @@ export function ListingPage({ mode }: ListingPageProps) {
     };
   }, []);
 
-  const parentCategory: 'dresses' | 'jewellery' | 'all' =
-    mode === 'dresses' ? 'dresses' : mode === 'jewellery' ? 'jewellery' : 'all';
+  const parentCategory: string =
+    mode === 'dresses'
+      ? 'dresses'
+      : mode === 'jewellery'
+        ? 'jewellery'
+        : mode === 'category' && categorySlug
+          ? categorySlug.toLowerCase()
+          : 'all';
+
+  const activeCategoryRecord = useMemo(() => {
+    if (parentCategory === 'all') return null;
+    return (
+      categories.find(
+        (c) => !c.parentId && c.slug.toLowerCase() === parentCategory.toLowerCase(),
+      ) ?? null
+    );
+  }, [categories, parentCategory]);
 
   const sidebarSubcategories = useMemo(() => {
     return categories.filter((c) => {
       if (!c.parentId) return false;
       if (parentCategory === 'all') return true;
-      return c.parentSlug === parentCategory;
+      return c.parentSlug?.toLowerCase() === parentCategory.toLowerCase();
     });
   }, [categories, parentCategory]);
 
@@ -154,7 +169,15 @@ export function ListingPage({ mode }: ListingPageProps) {
       setSearchParams({});
     }
     if (subcategory) {
-      navigate(mode === 'dresses' ? '/dresses' : '/jewellery');
+      navigate(
+        mode === 'dresses'
+          ? '/dresses'
+          : mode === 'jewellery'
+            ? '/jewellery'
+            : mode === 'category' && categorySlug
+              ? `/category/${encodeURIComponent(categorySlug)}`
+              : '/collections',
+      );
     }
   };
 
@@ -164,11 +187,16 @@ export function ListingPage({ mode }: ListingPageProps) {
       ? "Women's Dresses"
       : mode === 'jewellery'
         ? 'Jewellery'
-        : mode === 'new-arrivals'
-          ? 'New Arrivals'
-          : mode === 'best-sellers'
-            ? 'Best Sellers'
-            : 'Collections';
+        : mode === 'category'
+          ? (activeCategoryRecord?.name ??
+            (categorySlug
+              ? categorySlug.replace(/-/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase())
+              : 'Collections'))
+          : mode === 'new-arrivals'
+            ? 'New Arrivals'
+            : mode === 'best-sellers'
+              ? 'Best Sellers'
+              : 'Collections';
 
   const filterPanelContent = (
     <div className="space-y-6">

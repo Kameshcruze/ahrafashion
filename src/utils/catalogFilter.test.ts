@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildHomeCategoryTiles,
+  buildHomeFeaturedTabs,
   computeSubcategoryCounts,
   filterAndSortProducts,
   getDiscountPercentage,
   getDisplayPrice,
   paginateItems,
+  selectFeaturedTabProducts,
   type StorefrontProduct,
 } from './catalogFilter';
 
@@ -156,3 +159,65 @@ test('computeSubcategoryCounts and getDiscountPercentage compute accurate number
   assert.equal(getDiscountPercentage(3499, 2999), 14);
   assert.equal(getDiscountPercentage(1299, null), null);
 });
+
+test('buildHomeCategoryTiles uses created top-level category images plus New Arrivals and Bestsellers', () => {
+  const categories = [
+    { id: 'cat-d', name: 'Dresses', slug: 'dresses', parentId: null, mediaPath: 'categories/dresses.webp', sortOrder: 1 },
+    { id: 'cat-j', name: 'Jewellery', slug: 'jewellery', parentId: null, mediaPath: 'categories/jewellery.webp', sortOrder: 2 },
+    { id: 'cat-s', name: 'Sarees', slug: 'sarees', parentId: null, mediaPath: 'categories/sarees-custom.webp', sortOrder: 3 },
+    { id: 'sub-1', name: 'Silk Sarees', slug: 'silk-sarees', parentId: 'cat-s', mediaPath: 'categories/sub.webp', sortOrder: 1 },
+  ];
+
+  const tiles = buildHomeCategoryTiles(categories, sampleProducts);
+  assert.deepEqual(
+    tiles.map((t) => ({ title: t.title, to: t.to })),
+    [
+      { title: 'Dresses', to: '/dresses' },
+      { title: 'Jewellery', to: '/jewellery' },
+      { title: 'Sarees', to: '/category/sarees' },
+      { title: 'New Arrivals', to: '/new-arrivals' },
+      { title: 'Bestsellers', to: '/best-sellers' },
+    ],
+  );
+  assert.equal(tiles[0].storagePath, 'categories/dresses.webp');
+  assert.equal(tiles[2].storagePath, 'categories/sarees-custom.webp');
+});
+
+test('buildHomeFeaturedTabs and selectFeaturedTabProducts isolate custom categories from Dresses', () => {
+  const categories = [
+    { id: 'cat-d', name: 'Dresses', slug: 'dresses', parentId: null, mediaPath: null, sortOrder: 1 },
+    { id: 'cat-j', name: 'Jewellery', slug: 'jewellery', parentId: null, mediaPath: null, sortOrder: 2 },
+    { id: 'cat-s', name: 'Sarees', slug: 'sarees', parentId: null, mediaPath: 'categories/sarees.webp', sortOrder: 3 },
+  ];
+  const sareeProduct: StorefrontProduct = {
+    ...sampleProducts[0],
+    id: '4',
+    name: 'Kanjivaram Silk Saree',
+    slug: 'kanjivaram-silk-saree',
+    sku: 'AF-SR-301',
+    categoryId: 'cat-s',
+    categorySlug: 'sarees',
+    categoryName: 'Sarees',
+    subcategoryId: null,
+    subcategorySlug: 'sarees',
+    subcategoryName: 'Sarees',
+    isFeatured: true,
+  };
+  const allProducts = [...sampleProducts, sareeProduct];
+  const tabs = buildHomeFeaturedTabs(categories);
+
+  assert.deepEqual(
+    tabs.map((t) => t.label),
+    ['All', 'Dresses', 'Jewellery', 'Sarees', 'New Arrivals'],
+  );
+
+  const dressesTabProducts = selectFeaturedTabProducts(allProducts, tabs, 'cat:dresses', 5);
+  assert.equal(dressesTabProducts.some((p) => p.id === '4'), false);
+
+  const sareesTabProducts = selectFeaturedTabProducts(allProducts, tabs, 'cat:sarees', 5);
+  assert.deepEqual(sareesTabProducts.map((p) => p.id), ['4']);
+
+  const allTabProducts = selectFeaturedTabProducts(allProducts, tabs, 'all', 5);
+  assert.equal(allTabProducts.some((p) => p.id === '4'), true);
+});
+
