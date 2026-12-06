@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, X, ArrowRight, Loader2 } from 'lucide-react';
 import { fetchProducts } from '../../lib/storefrontApi';
-import { SEARCH_QUICK_SUGGESTIONS } from '../../utils/navigation';
 import { formatINR } from '../../utils/cart';
 import {
   filterAndSortProducts,
@@ -31,15 +30,19 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
       inputRef.current?.focus();
     }, 60);
 
+    let active = true;
     if (catalog.length === 0) {
       setIsSearching(true);
-      fetchProducts()
-        .then((items) => {
-          setCatalog(items);
-          setIsSearching(false);
-        })
-        .catch(() => setIsSearching(false));
     }
+    fetchProducts()
+      .then((items) => {
+        if (!active) return;
+        setCatalog(items);
+        setIsSearching(false);
+      })
+      .catch(() => {
+        if (active) setIsSearching(false);
+      });
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
@@ -49,15 +52,17 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
     document.body.style.overflow = 'hidden';
 
     return () => {
+      active = false;
       clearTimeout(timer);
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = '';
     };
-  }, [isOpen, onClose, catalog.length]);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
   const trimmedQuery = query.trim();
+  const defaultProducts = catalog.filter((p) => p.isActive).slice(0, 6);
   const results = trimmedQuery
     ? filterAndSortProducts(catalog, { searchQuery: trimmedQuery }).slice(0, 6)
     : [];
@@ -221,26 +226,30 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
             ) : (
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted mb-3">
-                  Popular Categories
+                  Products
                 </p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                  {SEARCH_QUICK_SUGGESTIONS.map((suggestion) => (
-                    <button
-                      key={suggestion.to}
-                      type="button"
-                      onClick={() => handleNavigate(suggestion.to)}
-                      className="group flex items-center justify-between px-3.5 py-2.5 text-left bg-cream/60 hover:bg-beige border border-border rounded-[4px] transition-colors"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-espresso group-hover:text-primary truncate">
-                          {suggestion.label}
-                        </p>
-                        <p className="text-[11px] text-muted">{suggestion.category}</p>
-                      </div>
-                      <ArrowRight className="w-3.5 h-3.5 text-gold shrink-0 transition-transform group-hover:translate-x-0.5" />
-                    </button>
-                  ))}
-                </div>
+                {defaultProducts.length > 0 ? (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                    {defaultProducts.map((product) => (
+                      <button
+                        key={product.id}
+                        type="button"
+                        onClick={() => handleNavigate(`/product/${product.slug}`)}
+                        className="group flex items-center justify-between px-3.5 py-2.5 text-left bg-cream/60 hover:bg-beige border border-border rounded-[4px] transition-colors"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-espresso group-hover:text-primary truncate">
+                            {product.name}
+                          </p>
+                          <p className="text-[11px] text-muted truncate">{product.categoryName}</p>
+                        </div>
+                        <ArrowRight className="w-3.5 h-3.5 text-gold shrink-0 transition-transform group-hover:translate-x-0.5" />
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted">No products available yet.</p>
+                )}
               </div>
             )}
           </div>
