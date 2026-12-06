@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Search, User, Heart, ShoppingBag, Menu, ChevronDown } from 'lucide-react';
 import { BrandLogo } from '../ui/BrandLogo';
 import { PRIMARY_NAV_ITEMS } from '../../utils/navigation';
 import { useStore } from '../../context/StoreContext';
 import { useSecretAdminShortcut } from '../../hooks/useSecretAdminShortcut';
+import { fetchCategories } from '../../lib/storefrontApi';
+import { buildJewelleryDropdownItems } from '../../utils/catalogFilter';
+import type { StorefrontCategory } from '../../data/seedCatalog';
 import { SearchOverlay } from './SearchOverlay';
 import { MobileMenuDrawer } from './MobileMenuDrawer';
 
@@ -15,7 +18,40 @@ export function Header() {
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [categories, setCategories] = useState<StorefrontCategory[]>([]);
   const navRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchCategories()
+      .then((loaded) => {
+        if (active) setCategories(loaded);
+      })
+      .catch(() => {
+        if (active) setCategories([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const jewelleryDropdownItems = useMemo(
+    () => buildJewelleryDropdownItems(categories),
+    [categories],
+  );
+
+  const navItems = useMemo(
+    () =>
+      PRIMARY_NAV_ITEMS.map((item) =>
+        item.to === '/jewellery'
+          ? {
+              ...item,
+              children: jewelleryDropdownItems,
+            }
+          : item,
+      ),
+    [jewelleryDropdownItems],
+  );
 
   // Close dropdowns when route changes
   useEffect(() => {
@@ -48,6 +84,13 @@ export function Header() {
 
   const isNavItemActive = (to: string) => {
     if (to === '/') return pathname === '/';
+    if (to === '/jewellery') {
+      return (
+        pathname === '/jewellery' ||
+        pathname.startsWith('/jewellery/') ||
+        pathname.startsWith('/category/')
+      );
+    }
     return pathname === to || pathname.startsWith(`${to}/`);
   };
 
@@ -89,7 +132,7 @@ export function Header() {
             aria-label="Primary Navigation"
             className="hidden lg:flex items-center gap-7 xl:gap-8"
           >
-            {PRIMARY_NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const active = isNavItemActive(item.to);
               const hasChildren = Boolean(item.children?.length);
               const isExpanded = openDropdown === item.label;
@@ -244,7 +287,11 @@ export function Header() {
       </header>
 
       <SearchOverlay isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
-      <MobileMenuDrawer isOpen={isMobileMenuOpen} onClose={() => setIsMobileMenuOpen(false)} />
+      <MobileMenuDrawer
+        isOpen={isMobileMenuOpen}
+        onClose={() => setIsMobileMenuOpen(false)}
+        jewelleryItems={jewelleryDropdownItems}
+      />
     </>
   );
 }

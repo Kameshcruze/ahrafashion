@@ -373,3 +373,65 @@ export function selectFeaturedTabProducts(
   return mixed;
 }
 
+export interface JewelleryDropdownCategoryInput {
+  id: string;
+  name: string;
+  slug: string;
+  parentId: string | null;
+  parentSlug?: string | null;
+  sortOrder: number;
+}
+
+export interface JewelleryDropdownNavItem {
+  label: string;
+  to: string;
+  description?: string;
+}
+
+/**
+ * Builds the Jewellery navigation dropdown solely from currently available active categories:
+ * - active subcategories under the "jewellery" parent (linking to /jewellery/:slug)
+ * - plus any active custom top-level categories other than "dresses" and "jewellery" (linking to /category/:slug)
+ */
+export function buildJewelleryDropdownItems(
+  categories: JewelleryDropdownCategoryInput[],
+): JewelleryDropdownNavItem[] {
+  const sorted = [...categories].sort((a, b) => a.sortOrder - b.sortOrder);
+  const jewelleryParent = sorted.find(
+    (c) => !c.parentId && c.slug.trim().toLowerCase() === 'jewellery',
+  );
+
+  const items: JewelleryDropdownNavItem[] = [];
+  const seenSlugs = new Set<string>();
+
+  for (const cat of sorted) {
+    if (!cat.parentId) continue;
+    const isUnderJewellery =
+      cat.parentSlug?.trim().toLowerCase() === 'jewellery' ||
+      (jewelleryParent !== undefined && cat.parentId === jewelleryParent.id);
+    if (!isUnderJewellery) continue;
+    const cleanSlug = cat.slug.trim().toLowerCase();
+    if (!cleanSlug || seenSlugs.has(cleanSlug)) continue;
+    seenSlugs.add(cleanSlug);
+    items.push({
+      label: cat.name,
+      to: `/jewellery/${encodeURIComponent(cleanSlug)}`,
+    });
+  }
+
+  for (const cat of sorted) {
+    if (cat.parentId) continue;
+    const cleanSlug = cat.slug.trim().toLowerCase();
+    if (!cleanSlug || cleanSlug === 'dresses' || cleanSlug === 'jewellery') continue;
+    if (seenSlugs.has(cleanSlug)) continue;
+    seenSlugs.add(cleanSlug);
+    items.push({
+      label: cat.name,
+      to: getCategoryRoutePath(cleanSlug),
+    });
+  }
+
+  return items;
+}
+
+

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   buildHomeCategoryTiles,
   buildHomeFeaturedTabs,
+  buildJewelleryDropdownItems,
   computeSubcategoryCounts,
   filterAndSortProducts,
   getDiscountPercentage,
@@ -220,4 +221,33 @@ test('buildHomeFeaturedTabs and selectFeaturedTabProducts isolate custom categor
   const allTabProducts = selectFeaturedTabProducts(allProducts, tabs, 'all', 5);
   assert.equal(allTabProducts.some((p) => p.id === '4'), true);
 });
+
+test('buildJewelleryDropdownItems only lists available categories from top-level custom categories or jewellery subcategories', () => {
+  // Custom top-level categories only (e.g. Necklace, Necklace 1)
+  const topLevelOnly = buildJewelleryDropdownItems([
+    { id: 'c2', name: 'Necklace 1', slug: 'necklace1', parentId: null, parentSlug: null, sortOrder: 2 },
+    { id: 'c1', name: 'Necklace', slug: 'necklace', parentId: null, parentSlug: null, sortOrder: 1 },
+  ]);
+  assert.deepEqual(topLevelOnly, [
+    { label: 'Necklace', to: '/category/necklace' },
+    { label: 'Necklace 1', to: '/category/necklace1' },
+  ]);
+
+  // Jewellery parent + subcategories + Dresses excluded
+  const withSubcats = buildJewelleryDropdownItems([
+    { id: 'd0', name: 'Dresses', slug: 'dresses', parentId: null, parentSlug: null, sortOrder: 1 },
+    { id: 'd1', name: 'Anarkali', slug: 'anarkali', parentId: 'd0', parentSlug: 'dresses', sortOrder: 1 },
+    { id: 'j0', name: 'Jewellery', slug: 'jewellery', parentId: null, parentSlug: null, sortOrder: 2 },
+    { id: 'j1', name: 'Necklaces', slug: 'necklaces', parentId: 'j0', parentSlug: 'jewellery', sortOrder: 1 },
+    { id: 'j2', name: 'Bangles', slug: 'bangles', parentId: 'j0', parentSlug: 'jewellery', sortOrder: 2 },
+  ]);
+  assert.deepEqual(withSubcats, [
+    { label: 'Necklaces', to: '/jewellery/necklaces' },
+    { label: 'Bangles', to: '/jewellery/bangles' },
+  ]);
+
+  // Empty categories -> empty dropdown
+  assert.deepEqual(buildJewelleryDropdownItems([]), []);
+});
+
 

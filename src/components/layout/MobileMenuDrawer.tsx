@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   X,
   Home,
-  Sparkles,
+  Tag,
   Gem,
   LayoutGrid,
   Star,
@@ -16,14 +16,20 @@ import {
   PackageSearch,
 } from 'lucide-react';
 import { BrandLogo } from '../ui/BrandLogo';
-import { BRAND_CONTACT, PRIMARY_NAV_ITEMS } from '../../utils/navigation';
+import { BRAND_CONTACT } from '../../utils/navigation';
+import type { JewelleryDropdownNavItem } from '../../utils/catalogFilter';
 
 interface MobileMenuDrawerProps {
   isOpen: boolean;
   onClose: () => void;
+  jewelleryItems?: JewelleryDropdownNavItem[];
 }
 
-export function MobileMenuDrawer({ isOpen, onClose }: MobileMenuDrawerProps) {
+export function MobileMenuDrawer({
+  isOpen,
+  onClose,
+  jewelleryItems = [],
+}: MobileMenuDrawerProps) {
   const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
 
   useEffect(() => {
@@ -43,9 +49,6 @@ export function MobileMenuDrawer({ isOpen, onClose }: MobileMenuDrawerProps) {
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
-
-  const dressesItem = PRIMARY_NAV_ITEMS.find((item) => item.to === '/dresses');
-  const jewelleryItem = PRIMARY_NAV_ITEMS.find((item) => item.to === '/jewellery');
 
   const toggleGroup = (key: string) => {
     setExpandedGroup((prev) => (prev === key ? null : key));
@@ -125,87 +128,59 @@ export function MobileMenuDrawer({ isOpen, onClose }: MobileMenuDrawerProps) {
               </Link>
             </li>
 
-            {/* Women's Dresses Expandable */}
+            {/* Jewellery */}
             <li>
-              <button
-                type="button"
-                onClick={() => toggleGroup('dresses')}
-                aria-expanded={expandedGroup === 'dresses'}
-                className="w-full flex items-center justify-between py-3 text-[15px] text-espresso hover:text-gold-dark transition-colors"
-              >
-                <span className="flex items-center gap-3.5">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="w-4 h-4 text-gold-dark shrink-0"
-                    aria-hidden="true"
-                  >
-                    <path d="M9 3h6l-1 4 4 13H6l4-13-1-4Z" />
-                    <path d="M9.5 10.5h5" />
-                  </svg>
-                  <span>Women&apos;s Dresses</span>
-                </span>
-                <ChevronRight
-                  className={`w-4 h-4 text-muted transition-transform duration-200 ${
-                    expandedGroup === 'dresses' ? 'rotate-90 text-gold-dark' : ''
-                  }`}
-                  aria-hidden="true"
-                />
-              </button>
-              {expandedGroup === 'dresses' && dressesItem?.children && (
-                <ul className="pl-8 pb-2.5 space-y-1">
-                  {dressesItem.children.map((sub) => (
-                    <li key={sub.to}>
-                      <Link
-                        to={sub.to}
-                        onClick={onClose}
-                        className="block py-1.5 text-sm text-muted hover:text-primary transition-colors"
-                      >
-                        {sub.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-
-            {/* Jewellery Expandable */}
-            <li>
-              <button
-                type="button"
-                onClick={() => toggleGroup('jewellery')}
-                aria-expanded={expandedGroup === 'jewellery'}
-                className="w-full flex items-center justify-between py-3 text-[15px] text-espresso hover:text-gold-dark transition-colors"
-              >
-                <span className="flex items-center gap-3.5">
+              {jewelleryItems.length > 0 ? (
+                <>
+                  <div className="flex items-center justify-between">
+                    <Link
+                      to="/jewellery"
+                      onClick={onClose}
+                      className="flex-1 flex items-center gap-3.5 py-3 text-[15px] text-espresso hover:text-gold-dark transition-colors"
+                    >
+                      <Gem className="w-4 h-4 text-gold-dark shrink-0" aria-hidden="true" />
+                      <span>Jewellery</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => toggleGroup('jewellery')}
+                      aria-label="Toggle Jewellery categories"
+                      aria-expanded={expandedGroup === 'jewellery'}
+                      className="p-2 text-muted hover:text-gold-dark transition-colors"
+                    >
+                      <ChevronRight
+                        className={`w-4 h-4 transition-transform duration-200 ${
+                          expandedGroup === 'jewellery' ? 'rotate-90 text-gold-dark' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </div>
+                  {expandedGroup === 'jewellery' && (
+                    <ul className="pl-8 pb-2.5 space-y-1">
+                      {jewelleryItems.map((sub) => (
+                        <li key={sub.to}>
+                          <Link
+                            to={sub.to}
+                            onClick={onClose}
+                            className="block py-1.5 text-sm text-muted hover:text-primary transition-colors"
+                          >
+                            {sub.label}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              ) : (
+                <Link
+                  to="/jewellery"
+                  onClick={onClose}
+                  className="flex items-center gap-3.5 py-3 text-[15px] text-espresso hover:text-gold-dark transition-colors"
+                >
                   <Gem className="w-4 h-4 text-gold-dark shrink-0" aria-hidden="true" />
                   <span>Jewellery</span>
-                </span>
-                <ChevronRight
-                  className={`w-4 h-4 text-muted transition-transform duration-200 ${
-                    expandedGroup === 'jewellery' ? 'rotate-90 text-gold-dark' : ''
-                  }`}
-                  aria-hidden="true"
-                />
-              </button>
-              {expandedGroup === 'jewellery' && jewelleryItem?.children && (
-                <ul className="pl-8 pb-2.5 space-y-1">
-                  {jewelleryItem.children.map((sub) => (
-                    <li key={sub.to}>
-                      <Link
-                        to={sub.to}
-                        onClick={onClose}
-                        className="block py-1.5 text-sm text-muted hover:text-primary transition-colors"
-                      >
-                        {sub.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                </Link>
               )}
             </li>
 
@@ -226,7 +201,7 @@ export function MobileMenuDrawer({ isOpen, onClose }: MobileMenuDrawerProps) {
                 onClick={onClose}
                 className="flex items-center gap-3.5 py-3 text-[15px] text-espresso hover:text-gold-dark transition-colors"
               >
-                <Sparkles className="w-4 h-4 text-gold-dark shrink-0" aria-hidden="true" />
+                <Tag className="w-4 h-4 text-gold-dark shrink-0" aria-hidden="true" />
                 <span>New Arrivals</span>
               </Link>
             </li>

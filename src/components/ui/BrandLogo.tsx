@@ -47,19 +47,6 @@ function LotusOrnament({ className = 'w-6 h-4' }: { className?: string }) {
   );
 }
 
-function DiamondOrnament({ className = 'w-2.5 h-2.5' }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 12 12"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="M6 0.5L7.6 4.4L11.5 6L7.6 7.6L6 11.5L4.4 7.6L0.5 6L4.4 4.4L6 0.5Z" fill="currentColor" />
-    </svg>
-  );
-}
 
 export function BrandLogo({ variant = 'header', className = '' }: BrandLogoProps) {
   if (variant === 'admin') {
@@ -103,7 +90,6 @@ export function BrandLogo({ variant = 'header', className = '' }: BrandLogoProps
         <span className="mt-0.5 font-sans text-[7.5px] font-bold tracking-[0.22em] uppercase text-muted whitespace-nowrap">
           FASHION | JEWELS
         </span>
-        <DiamondOrnament className="w-2 h-2 text-price mt-0.5" />
       </div>
     );
   }

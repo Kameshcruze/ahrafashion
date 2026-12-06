@@ -84,11 +84,18 @@ export function ListingPage({ mode }: ListingPageProps) {
     };
   }, []);
 
+  const hasJewelleryParentCategory = useMemo(
+    () => categories.some((c) => !c.parentId && c.slug.toLowerCase() === 'jewellery'),
+    [categories],
+  );
+
   const parentCategory: string =
     mode === 'dresses'
       ? 'dresses'
       : mode === 'jewellery'
-        ? 'jewellery'
+        ? categories.length > 0 && !hasJewelleryParentCategory
+          ? 'all'
+          : 'jewellery'
         : mode === 'category' && categorySlug
           ? categorySlug.toLowerCase()
           : 'all';
