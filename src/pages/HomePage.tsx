@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { TrustStrip } from '../components/layout/TrustStrip';
@@ -24,6 +24,7 @@ import {
   selectFeaturedTabProducts,
   type StorefrontProduct,
 } from '../utils/catalogFilter';
+import { resolveSwipeDirection } from '../utils/swipe';
 
 export function HomePage() {
   const [slides, setSlides] = useState<StorefrontHeroSlide[]>([]);
@@ -36,6 +37,7 @@ export function HomePage() {
   const [carouselPaused, setCarouselPaused] = useState(false);
   const [activeTab, setActiveTab] = useState<string>('all');
   const [newArrivalPage, setNewArrivalPage] = useState(0);
+  const heroTouchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -73,12 +75,47 @@ export function HomePage() {
     setCurrentSlide((prev) => (prev - 1 + totalSlides) % totalSlides);
   }, [totalSlides]);
 
-  // Auto-playing hero carousel (5.5s interval, pauses on hover/focus)
+  const handleHeroTouchStart = useCallback(
+    (event: TouchEvent<HTMLElement>) => {
+      if (totalSlides <= 1) return;
+      const touch = event.touches[0];
+      if (!touch) return;
+      heroTouchStartRef.current = { x: touch.clientX, y: touch.clientY };
+      setCarouselPaused(true);
+    },
+    [totalSlides],
+  );
+
+  const handleHeroTouchEnd = useCallback(
+    (event: TouchEvent<HTMLElement>) => {
+      const start = heroTouchStartRef.current;
+      heroTouchStartRef.current = null;
+      setCarouselPaused(false);
+      if (!start || totalSlides <= 1) return;
+      const touch = event.changedTouches[0];
+      if (!touch) return;
+
+      const direction = resolveSwipeDirection(touch.clientX - start.x, touch.clientY - start.y);
+      if (direction === 'next') {
+        goToNextSlide();
+      } else if (direction === 'prev') {
+        goToPrevSlide();
+      }
+    },
+    [totalSlides, goToNextSlide, goToPrevSlide],
+  );
+
+  const handleHeroTouchCancel = useCallback(() => {
+    heroTouchStartRef.current = null;
+    setCarouselPaused(false);
+  }, []);
+
+  // Auto-playing hero carousel (5.5s interval, pauses on hover/focus/touch)
   useEffect(() => {
     if (totalSlides <= 1 || carouselPaused) return;
     const timer = setInterval(goToNextSlide, 5500);
     return () => clearInterval(timer);
-  }, [totalSlides, carouselPaused, goToNextSlide]);
+  }, [totalSlides, carouselPaused, currentSlide, goToNextSlide]);
 
   const categoryTiles = useMemo(
     () => buildHomeCategoryTiles(categories, products),
@@ -120,14 +157,17 @@ export function HomePage() {
             onMouseLeave={() => setCarouselPaused(false)}
             onFocus={() => setCarouselPaused(true)}
             onBlur={() => setCarouselPaused(false)}
-            className="relative overflow-hidden bg-gradient-to-br from-[#FFFFFF] to-[#F4F4F4] border-b border-border"
+            onTouchStart={handleHeroTouchStart}
+            onTouchEnd={handleHeroTouchEnd}
+            onTouchCancel={handleHeroTouchCancel}
+            className="relative overflow-hidden bg-gradient-to-br from-[#FFFFFF] to-[#F4F4F4] border-b border-border touch-pan-y"
           >
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_45%,rgba(255,255,255,0.9),transparent_55%),radial-gradient(circle_at_15%_25%,rgba(244,244,244,0.6),transparent_50%)]"
             />
 
-            <div className="relative z-10 max-w-[1280px] mx-auto px-4 sm:px-8 lg:px-14 py-12 sm:py-16 lg:py-20">
+            <div className="relative z-10 max-w-[1280px] mx-auto px-4 sm:px-8 lg:px-14 py-12 sm:py-16 lg:py-20 touch-pan-y">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
                 {/* Left Editorial Copy */}
                 <div className="lg:col-span-6 space-y-4 sm:space-y-5 text-center lg:text-left">
@@ -196,14 +236,14 @@ export function HomePage() {
               )}
             </div>
 
-            {/* Carousel Left / Right Arrows */}
+            {/* Carousel Left / Right Arrows (desktop only; mobile & tablet use touch swipe) */}
             {totalSlides > 1 && (
               <>
                 <button
                   type="button"
                   onClick={goToPrevSlide}
                   aria-label="Previous hero slide"
-                  className="hidden sm:inline-flex absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white border border-border text-primary hover:bg-primary hover:text-white hover:border-primary items-center justify-center transition-colors shadow-xs"
+                  className="hidden lg:inline-flex absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white border border-border text-primary hover:bg-primary hover:text-white hover:border-primary items-center justify-center transition-colors shadow-xs"
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </button>
@@ -211,7 +251,7 @@ export function HomePage() {
                   type="button"
                   onClick={goToNextSlide}
                   aria-label="Next hero slide"
-                  className="hidden sm:inline-flex absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white border border-border text-primary hover:bg-primary hover:text-white hover:border-primary items-center justify-center transition-colors shadow-xs"
+                  className="hidden lg:inline-flex absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white border border-border text-primary hover:bg-primary hover:text-white hover:border-primary items-center justify-center transition-colors shadow-xs"
                 >
                   <ChevronRight className="w-5 h-5" />
                 </button>

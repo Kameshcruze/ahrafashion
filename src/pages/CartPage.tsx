@@ -317,7 +317,7 @@ export function CartPage() {
                   to="/checkout"
                   className="w-full h-12 inline-flex items-center justify-center gap-2 bg-primary text-cream text-sm font-bold rounded-[4px] hover:bg-chocolate transition-colors"
                 >
-                  <span>Proceed to Checkout (UPI Only)</span>
+                  <span>Proceed to Checkout</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
               </div>
