@@ -117,12 +117,12 @@ export function Footer() {
             |
           </span>
           <a
-            href={BRAND_CONTACT.websiteUrl}
+            href="https://www.elitewebdevelopers.in/"
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-white hover:underline transition-colors"
           >
-            {BRAND_CONTACT.websiteDisplay}
+            Developed by EWD
           </a>
         </div>
       </div>

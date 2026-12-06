@@ -228,12 +228,12 @@ export function HomePage() {
       <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
         <SectionHeading title="Shop by Category" italic />
 
-        <div className="mt-10 grid grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+        <div className="mt-10 flex flex-wrap justify-center gap-5 sm:gap-6">
           {categoryTiles.map((tile) => (
             <Link
               key={tile.key}
               to={tile.to}
-              className="group bg-card border border-border rounded-[6px] overflow-hidden shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-soft)] hover:border-gold/60 transition-all duration-200 flex flex-col"
+              className="group w-[calc(50%-0.625rem)] sm:w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)] bg-card border border-border rounded-[6px] overflow-hidden shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-soft)] hover:border-gold/60 transition-all duration-200 flex flex-col"
             >
               <div className="aspect-[4/4] overflow-hidden">
                 <StorageImage

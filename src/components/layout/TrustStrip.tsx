@@ -1,5 +1,4 @@
 import { Truck, Gift, Ban, Smartphone } from 'lucide-react';
-import { BRAND_CONTACT } from '../../utils/navigation';
 
 interface TrustStripProps {
   className?: string;
@@ -8,19 +7,23 @@ interface TrustStripProps {
 const TRUST_ITEMS = [
   {
     icon: Truck,
-    title: BRAND_CONTACT.deliveryIndia,
+    title: 'Pan-India Delivery',
+    subline: 'Shipped safely to your doorstep',
   },
   {
     icon: Gift,
-    title: BRAND_CONTACT.deliveryTamilNadu,
+    title: 'Free Shipping in Tamil Nadu',
+    subline: 'Nominal charges apply for other states',
   },
   {
     icon: Ban,
-    title: BRAND_CONTACT.returnPolicy,
+    title: 'All Sales Final',
+    subline: 'Please review your order before purchase',
   },
   {
     icon: Smartphone,
-    title: BRAND_CONTACT.paymentPolicy,
+    title: 'Secure UPI Payments',
+    subline: 'Fast, safe and hassle-free checkout',
   },
 ] as const;
 
@@ -32,16 +35,21 @@ export function TrustStrip({ className = '' }: TrustStripProps) {
     >
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-6 lg:gap-y-0 lg:divide-x lg:divide-border">
-          {TRUST_ITEMS.map(({ icon: Icon, title }) => (
+          {TRUST_ITEMS.map(({ icon: Icon, title, subline }) => (
             <div
               key={title}
-              className="flex flex-col items-center text-center px-3 sm:px-5"
+              className="w-full flex flex-col items-center text-center py-4 px-2"
             >
-              <div className="w-10 h-10 rounded-full bg-beige border border-border flex items-center justify-center mb-2.5 text-gold">
-                <Icon className="w-5 h-5 text-gold" strokeWidth={1.6} aria-hidden="true" />
-              </div>
-              <p className="text-xs sm:text-[13px] font-bold text-espresso leading-snug max-w-[230px]">
+              <Icon
+                className="w-7 h-7 text-[#B08D57] mb-2.5 shrink-0"
+                strokeWidth={1.2}
+                aria-hidden="true"
+              />
+              <p className="text-[13px] font-medium text-[#222222] tracking-[0.3px] leading-snug">
                 {title}
+              </p>
+              <p className="text-[11px] font-normal text-[#777777] leading-[1.4] mt-1">
+                {subline}
               </p>
             </div>
           ))}
