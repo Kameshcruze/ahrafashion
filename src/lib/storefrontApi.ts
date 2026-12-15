@@ -27,10 +27,19 @@ import { computeZoneShipping, formatWhatsAppPhone } from '../utils/checkout';
 import { getEffectivePrice } from '../utils/cart';
 import {
   findPreviewOrderByCodeAndPhone,
+  getPreviewHeroSlideIntervalSeconds,
+  getPreviewHeroSlides,
   getPreviewStockOverride,
   recordPreviewCustomerOrder,
 } from './adminApi';
 import { toFriendlyErrorMessage } from '../utils/friendlyErrors';
+import {
+  HERO_CAROUSEL_BANNER_KEY,
+  normalizeHeroSlideIntervalSeconds,
+  parseHeroMobileMeta,
+  resolveHeroSlideTitle,
+  sanitizeSlideNavigationLink,
+} from '../utils/heroCarousel';
 
 type RawRelation<T> = T | T[] | null | undefined;
 
@@ -41,7 +50,22 @@ function unwrapOne<T>(rel: RawRelation<T>): T | null {
 
 export async function fetchHeroSlides(): Promise<StorefrontHeroSlide[]> {
   if (!isSupabaseConfigured || !supabase) {
-    return SEED_HERO_SLIDES;
+    const previewSlides = getPreviewHeroSlides();
+    if (previewSlides.length === 0) return SEED_HERO_SLIDES;
+    return previewSlides.map((s, idx) => {
+      const mobileMeta = parseHeroMobileMeta(s.subtitle);
+      return {
+        id: s.id,
+        eyebrow: idx === 0 ? 'NEW COLLECTION' : idx === 1 ? 'AHRA JEWELS' : 'SIGNATURE SETS',
+        title: resolveHeroSlideTitle(s.title, s.sort_order),
+        subtitle: '',
+        buttonText: s.button_text || 'Shop the Collection',
+        buttonLink: sanitizeSlideNavigationLink(s.button_link),
+        mediaPath: s.preview_url || s.storage_path || null,
+        mobileMediaPath: s.mobile_preview_url || s.mobile_storage_path || mobileMeta.storagePath || null,
+        sortOrder: s.sort_order,
+      };
+    });
   }
 
   const { data, error } = await supabase
@@ -56,15 +80,18 @@ export async function fetchHeroSlides(): Promise<StorefrontHeroSlide[]> {
 
   return data.map((row, idx) => {
     const media = unwrapOne<{ storage_path: string }>(row.media as RawRelation<{ storage_path: string }>);
+    const sortOrder = Number(row.sort_order ?? idx + 1);
+    const mobileMeta = parseHeroMobileMeta(row.subtitle as string | null | undefined);
     return {
       id: row.id as string,
       eyebrow: idx === 0 ? 'NEW COLLECTION' : idx === 1 ? 'AHRA JEWELS' : 'SIGNATURE SETS',
-      title: row.title as string,
-      subtitle: (row.subtitle as string) || '',
+      title: resolveHeroSlideTitle(row.title as string | null | undefined, sortOrder),
+      subtitle: '',
       buttonText: (row.button_text as string) || 'Shop the Collection',
-      buttonLink: (row.button_link as string) || '/collections',
+      buttonLink: sanitizeSlideNavigationLink(row.button_link as string | null | undefined),
       mediaPath: media?.storage_path ?? null,
-      sortOrder: Number(row.sort_order ?? idx),
+      mobileMediaPath: mobileMeta.storagePath,
+      sortOrder,
     };
   });
 }
@@ -254,15 +281,34 @@ export async function fetchPolicies(): Promise<DbPolicy[]> {
 
 export async function fetchPublicSettings(): Promise<PublicStoreSettings> {
   if (!isSupabaseConfigured || !supabase) {
+    return {
+      ...SEED_PUBLIC_SETTINGS,
+      hero_slide_interval_seconds: getPreviewHeroSlideIntervalSeconds(),
+    };
+  }
+
+  const [{ data, error }, { data: heroTimingBanner }] = await Promise.all([
+    supabase.from('settings').select('key, value'),
+    supabase
+      .from('banners')
+      .select('subtitle, button_text')
+      .eq('key', HERO_CAROUSEL_BANNER_KEY)
+      .maybeSingle(),
+  ]);
+
+  const map = new Map<string, unknown>(
+    !error && Array.isArray(data) ? data.map((r) => [r.key as string, r.value]) : [],
+  );
+
+  const rawInterval =
+    map.get('hero_slide_interval_seconds') ??
+    heroTimingBanner?.subtitle ??
+    heroTimingBanner?.button_text;
+
+  if (error && !heroTimingBanner) {
     return SEED_PUBLIC_SETTINGS;
   }
 
-  const { data, error } = await supabase.from('settings').select('key, value');
-  if (error || !data || data.length === 0) {
-    return SEED_PUBLIC_SETTINGS;
-  }
-
-  const map = new Map<string, unknown>(data.map((r) => [r.key as string, r.value]));
   return {
     whatsapp_number: formatWhatsAppPhone(
       String(map.get('whatsapp_number') ?? SEED_PUBLIC_SETTINGS.whatsapp_number),
@@ -273,6 +319,7 @@ export async function fetchPublicSettings(): Promise<PublicStoreSettings> {
     cod_enabled: false,
     free_delivery_enabled: Boolean(map.get('free_delivery_enabled') ?? false),
     free_delivery_threshold: Number(map.get('free_delivery_threshold') ?? 1999),
+    hero_slide_interval_seconds: normalizeHeroSlideIntervalSeconds(rawInterval),
   };
 }
 

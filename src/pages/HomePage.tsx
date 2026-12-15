@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type TouchEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { TrustStrip } from '../components/layout/TrustStrip';
@@ -12,6 +12,7 @@ import {
   fetchHeroSlides,
   fetchJewelleryBanner,
   fetchProducts,
+  fetchPublicSettings,
 } from '../lib/storefrontApi';
 import type {
   StorefrontBanner,
@@ -26,12 +27,22 @@ import {
   type StorefrontProduct,
 } from '../utils/catalogFilter';
 import { resolveSwipeDirection } from '../utils/swipe';
+import {
+  DEFAULT_HERO_SLIDE_INTERVAL_SECONDS,
+  isExternalNavigationLink,
+  normalizeHeroSlideIntervalSeconds,
+  resolveHeroMediaPaths,
+  sanitizeSlideNavigationLink,
+} from '../utils/heroCarousel';
 
 export function HomePage() {
   const [slides, setSlides] = useState<StorefrontHeroSlide[]>([]);
   const [banner, setBanner] = useState<StorefrontBanner | null>(null);
   const [categories, setCategories] = useState<StorefrontCategory[]>([]);
   const [products, setProducts] = useState<StorefrontProduct[]>([]);
+  const [slideIntervalSeconds, setSlideIntervalSeconds] = useState<number>(
+    DEFAULT_HERO_SLIDE_INTERVAL_SECONDS,
+  );
   const [loading, setLoading] = useState(true);
 
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -39,6 +50,7 @@ export function HomePage() {
   const [activeTab, setActiveTab] = useState<string>('all');
   const [newArrivalPage, setNewArrivalPage] = useState(0);
   const heroTouchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const didSwipeRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -47,13 +59,17 @@ export function HomePage() {
       fetchJewelleryBanner(),
       fetchCategories(),
       fetchProducts(),
+      fetchPublicSettings(),
     ])
-      .then(([loadedSlides, loadedBanner, loadedCategories, loadedProducts]) => {
+      .then(([loadedSlides, loadedBanner, loadedCategories, loadedProducts, loadedSettings]) => {
         if (!active) return;
         setSlides(loadedSlides);
         setBanner(loadedBanner);
         setCategories(loadedCategories);
         setProducts(loadedProducts);
+        setSlideIntervalSeconds(
+          normalizeHeroSlideIntervalSeconds(loadedSettings.hero_slide_interval_seconds),
+        );
         setLoading(false);
       })
       .catch(() => {
@@ -81,6 +97,7 @@ export function HomePage() {
       if (totalSlides <= 1) return;
       const touch = event.touches[0];
       if (!touch) return;
+      didSwipeRef.current = false;
       heroTouchStartRef.current = { x: touch.clientX, y: touch.clientY };
       setCarouselPaused(true);
     },
@@ -98,9 +115,17 @@ export function HomePage() {
 
       const direction = resolveSwipeDirection(touch.clientX - start.x, touch.clientY - start.y);
       if (direction === 'next') {
+        didSwipeRef.current = true;
         goToNextSlide();
+        window.setTimeout(() => {
+          didSwipeRef.current = false;
+        }, 350);
       } else if (direction === 'prev') {
+        didSwipeRef.current = true;
         goToPrevSlide();
+        window.setTimeout(() => {
+          didSwipeRef.current = false;
+        }, 350);
       }
     },
     [totalSlides, goToNextSlide, goToPrevSlide],
@@ -108,15 +133,23 @@ export function HomePage() {
 
   const handleHeroTouchCancel = useCallback(() => {
     heroTouchStartRef.current = null;
+    didSwipeRef.current = false;
     setCarouselPaused(false);
   }, []);
 
-  // Auto-playing hero carousel (5.5s interval, pauses on hover/focus/touch)
+  const handleHeroSlideClick = useCallback((event: MouseEvent<HTMLAnchorElement>) => {
+    if (didSwipeRef.current) {
+      event.preventDefault();
+    }
+  }, []);
+
+  // Auto-playing hero carousel using admin-configured interval (default 3s), pauses on hover/focus/touch
   useEffect(() => {
     if (totalSlides <= 1 || carouselPaused) return;
-    const timer = setInterval(goToNextSlide, 5500);
-    return () => clearInterval(timer);
-  }, [totalSlides, carouselPaused, currentSlide, goToNextSlide]);
+    const intervalMs = normalizeHeroSlideIntervalSeconds(slideIntervalSeconds) * 1000;
+    const timer = window.setInterval(goToNextSlide, intervalMs);
+    return () => window.clearInterval(timer);
+  }, [totalSlides, carouselPaused, currentSlide, slideIntervalSeconds, goToNextSlide]);
 
   const categoryTiles = useMemo(
     () => buildHomeCategoryTiles(categories, products),
@@ -150,16 +183,19 @@ export function HomePage() {
     newArrivalPage * newArrivalsPerView + newArrivalsPerView,
   );
 
-  const activeSlide = slides[currentSlide];
+  const safeCurrentSlide = totalSlides > 0 ? currentSlide % totalSlides : 0;
 
   return (
     <div className="bg-white">
-      {/* 1. AUTO-PLAYING HERO CAROUSEL */}
+      {/* 1. FULL-VIEWPORT IMAGE-ONLY HERO CAROUSEL */}
       {loading ? (
         <BannerSkeleton />
       ) : (
-        activeSlide && (
+        totalSlides > 0 && (
           <section
+            data-testid="home-hero-section"
+            data-active-slide={safeCurrentSlide}
+            data-slide-interval={slideIntervalSeconds}
             aria-label="Featured Collection Carousel"
             aria-roledescription="carousel"
             onMouseEnter={() => setCarouselPaused(true)}
@@ -169,98 +205,152 @@ export function HomePage() {
             onTouchStart={handleHeroTouchStart}
             onTouchEnd={handleHeroTouchEnd}
             onTouchCancel={handleHeroTouchCancel}
-            className="relative overflow-hidden bg-gradient-to-br from-[#FFFFFF] to-[#F4F4F4] border-b border-border touch-pan-y"
+            onKeyDown={(e) => {
+              if (totalSlides <= 1) return;
+              if (e.key === 'ArrowRight') goToNextSlide();
+              if (e.key === 'ArrowLeft') goToPrevSlide();
+            }}
+            className="group/hero relative w-full h-[calc(100svh-101px)] lg:h-[calc(100svh-115px)] min-h-[280px] overflow-hidden bg-[#F7EFE6] touch-pan-y select-none"
           >
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_45%,rgba(255,255,255,0.9),transparent_55%),radial-gradient(circle_at_15%_25%,rgba(244,244,244,0.6),transparent_50%)]"
-            />
+            <h1 className="sr-only">AHRA Fashion &amp; Jewels</h1>
 
-            <div className="relative z-10 max-w-[1280px] mx-auto px-4 sm:px-8 lg:px-14 py-12 sm:py-16 lg:py-20 touch-pan-y">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-                {/* Left Editorial Copy */}
-                <div className="lg:col-span-6 space-y-4 sm:space-y-5 text-center lg:text-left">
-                  <p className="font-sans text-xs font-bold tracking-[0.26em] uppercase text-primary">
-                    {activeSlide.eyebrow}
-                  </p>
-                  <h1 className="font-serif italic text-[42px] sm:text-[54px] lg:text-[64px] font-medium text-primary leading-[1.05]">
-                    {activeSlide.title}
-                  </h1>
-                  <p className="font-serif text-lg sm:text-2xl text-muted leading-relaxed max-w-lg mx-auto lg:mx-0">
-                    {activeSlide.subtitle}
-                  </p>
-                  <div className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-3">
-                    <Link
-                      to={activeSlide.buttonLink}
-                      className="inline-flex items-center gap-2.5 px-7 py-3 bg-white border border-gold text-primary text-sm font-bold rounded-[4px] hover:bg-primary hover:text-white hover:border-primary transition-colors shadow-[var(--shadow-card)] whitespace-nowrap"
-                    >
-                      <span>{activeSlide.buttonText}</span>
-                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                    </Link>
-                  </div>
-                </div>
+            {/* Full-bleed clickable image slides with smooth cross-fade transition */}
+            <div className="relative w-full h-full">
+              {slides.map((slide, index) => {
+                const isActive = index === safeCurrentSlide;
+                const destination = sanitizeSlideNavigationLink(slide.buttonLink);
+                const isExternal = isExternalNavigationLink(destination);
+                const slideAlt = slide.title || `Featured Banner ${index + 1}`;
+                const slideClassName = `absolute inset-0 block w-full h-full transition-all duration-700 ease-out motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold ${
+                  isActive
+                    ? 'opacity-100 scale-100 z-10 pointer-events-auto'
+                    : 'opacity-0 scale-[1.015] z-0 pointer-events-none'
+                }`;
 
-                {/* Right Slide Media */}
-                <div className="lg:col-span-6">
-                  <div className="relative aspect-[16/10] sm:aspect-[16/9] lg:aspect-[5/4] rounded-[6px] overflow-hidden border border-border shadow-[var(--shadow-soft)] bg-white">
-                    <StorageImage
-                      storagePath={activeSlide.mediaPath}
-                      alt={activeSlide.title}
-                      fallbackLabel={`${activeSlide.title} — ${activeSlide.eyebrow}`}
-                      loading="eager"
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-6 pt-10 pb-5 text-white">
-                      <p className="font-serif italic text-xl text-white">{activeSlide.title}</p>
-                      <p className="text-xs text-[#E0E0E0] mt-0.5 line-clamp-1">
-                        {activeSlide.subtitle}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
+                const { desktopPath, mobilePath, hasDistinctMobile } = resolveHeroMediaPaths(slide);
 
-              {/* Pagination Dots */}
-              {totalSlides > 1 && (
-                <div className="mt-8 flex items-center justify-center gap-2.5" role="tablist" aria-label="Hero slide pagination">
-                  {slides.map((slide, index) => {
-                    const isCurrent = index === currentSlide;
-                    return (
-                      <button
-                        key={slide.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={isCurrent}
-                        aria-label={`Go to slide ${index + 1}: ${slide.title}`}
-                        onClick={() => setCurrentSlide(index)}
-                        className={`h-2.5 rounded-full transition-all ${
-                          isCurrent
-                            ? 'w-7 bg-gold'
-                            : 'w-2.5 bg-border-strong hover:bg-muted-light'
-                        }`}
+                const slideMedia = hasDistinctMobile ? (
+                  <>
+                    <div className="block md:hidden w-full h-full">
+                      <StorageImage
+                        storagePath={mobilePath}
+                        alt={slideAlt}
+                        fallbackLabel={slideAlt}
+                        loading={index === 0 ? 'eager' : 'lazy'}
+                        className="w-full h-full object-cover object-center"
                       />
-                    );
-                  })}
-                </div>
-              )}
+                    </div>
+                    <div className="hidden md:block w-full h-full">
+                      <StorageImage
+                        storagePath={desktopPath}
+                        alt={slideAlt}
+                        fallbackLabel={slideAlt}
+                        loading={index === 0 ? 'eager' : 'lazy'}
+                        className="w-full h-full object-cover object-center"
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <StorageImage
+                    storagePath={desktopPath}
+                    alt={slideAlt}
+                    fallbackLabel={slideAlt}
+                    loading={index === 0 ? 'eager' : 'lazy'}
+                    className="w-full h-full object-cover object-center"
+                  />
+                );
+
+                if (isExternal) {
+                  return (
+                    <a
+                      key={slide.id}
+                      href={destination}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={slideAlt}
+                      aria-hidden={!isActive}
+                      tabIndex={isActive ? 0 : -1}
+                      onClick={handleHeroSlideClick}
+                      className={slideClassName}
+                    >
+                      {slideMedia}
+                    </a>
+                  );
+                }
+
+                return (
+                  <Link
+                    key={slide.id}
+                    to={destination}
+                    aria-label={slideAlt}
+                    aria-hidden={!isActive}
+                    tabIndex={isActive ? 0 : -1}
+                    onClick={handleHeroSlideClick}
+                    className={slideClassName}
+                  >
+                    {slideMedia}
+                  </Link>
+                );
+              })}
             </div>
 
-            {/* Carousel Left / Right Arrows (desktop only; mobile & tablet use touch swipe) */}
+            {/* Minimal Pagination Dots centered near bottom (only when >1 slide) */}
+            {totalSlides > 1 && (
+              <div
+                className="pointer-events-none absolute inset-x-0 bottom-5 sm:bottom-6 z-20 flex items-center justify-center gap-1"
+                role="tablist"
+                aria-label="Hero slide pagination"
+              >
+                {slides.map((slide, index) => {
+                  const isCurrent = index === safeCurrentSlide;
+                  return (
+                    <button
+                      key={slide.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isCurrent}
+                      aria-label={`Go to slide ${index + 1}: ${slide.title || `Banner ${index + 1}`}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setCurrentSlide(index);
+                      }}
+                      className="pointer-events-auto p-1.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A0E1C]/70"
+                    >
+                      <span
+                        className={`block w-2.5 h-2.5 rounded-full transition-all duration-300 ${
+                          isCurrent
+                            ? 'bg-[#4A0E1C] border border-[#4A0E1C] scale-110'
+                            : 'bg-transparent border-[1.25px] border-[#4A0E1C]/75 hover:border-[#4A0E1C] hover:bg-[#4A0E1C]/20'
+                        }`}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Subtle hover-only desktop arrows (mobile & tablet use touch swipe) */}
             {totalSlides > 1 && (
               <>
                 <button
                   type="button"
-                  onClick={goToPrevSlide}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    goToPrevSlide();
+                  }}
                   aria-label="Previous hero slide"
-                  className="hidden lg:inline-flex absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white border border-border text-primary hover:bg-primary hover:text-white hover:border-primary items-center justify-center transition-colors shadow-xs"
+                  className="hidden lg:inline-flex absolute left-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/75 backdrop-blur-xs border border-[#4A0E1C]/15 text-[#4A0E1C] hover:bg-white hover:border-[#4A0E1C]/35 items-center justify-center transition-all duration-300 opacity-0 group-hover/hero:opacity-100 focus-visible:opacity-100 shadow-xs"
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </button>
                 <button
                   type="button"
-                  onClick={goToNextSlide}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    goToNextSlide();
+                  }}
                   aria-label="Next hero slide"
-                  className="hidden lg:inline-flex absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white border border-border text-primary hover:bg-primary hover:text-white hover:border-primary items-center justify-center transition-colors shadow-xs"
+                  className="hidden lg:inline-flex absolute right-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/75 backdrop-blur-xs border border-[#4A0E1C]/15 text-[#4A0E1C] hover:bg-white hover:border-[#4A0E1C]/35 items-center justify-center transition-all duration-300 opacity-0 group-hover/hero:opacity-100 focus-visible:opacity-100 shadow-xs"
                 >
                   <ChevronRight className="w-5 h-5" />
                 </button>

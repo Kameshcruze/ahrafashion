@@ -267,13 +267,13 @@ VALUES (
   'ahra-media',
   'ahra-media',
   true,
-  2097152, -- 2 MB
+  10485760, -- 10 MB (supports uncompressed high-quality hero banners)
   ARRAY['image/webp']
 )
 ON CONFLICT (id) DO UPDATE
 SET
   public = true,
-  file_size_limit = 2097152,
+  file_size_limit = 10485760,
   allowed_mime_types = ARRAY['image/webp'];
 
 -- Allow public read ONLY on ahra-media; NO public insert/update/delete policies.
@@ -386,7 +386,8 @@ CREATE POLICY "anon_select_public_settings" ON public.settings
       'upi_enabled',
       'cod_enabled',
       'free_delivery_enabled',
-      'free_delivery_threshold'
+      'free_delivery_threshold',
+      'hero_slide_interval_seconds'
     )
   );
 
@@ -2195,7 +2196,8 @@ VALUES
   ('free_delivery_enabled', 'false'::jsonb),
   ('free_delivery_threshold', '1999'::jsonb),
   ('cod_enabled', 'false'::jsonb),
-  ('upi_enabled', 'true'::jsonb)
+  ('upi_enabled', 'true'::jsonb),
+  ('hero_slide_interval_seconds', '3'::jsonb)
 ON CONFLICT (key) DO NOTHING;
 
 -- 8.4 Seed Policies

@@ -8,8 +8,10 @@ import {
   WEBP_QUALITY,
 } from '../utils/adminHelpers';
 
-export const MAX_CONVERTED_WEBP_BYTES = 2 * 1024 * 1024; // 2 MB limit on converted WebP blobs
+export const MAX_CONVERTED_WEBP_BYTES = 2 * 1024 * 1024; // 2 MB limit for standard product/category images
+export const MAX_HIGH_QUALITY_WEBP_BYTES = 10 * 1024 * 1024; // 10 MB limit for uncompressed hero banners
 const FALLBACK_WEBP_QUALITY = 0.72;
+export const HIGH_QUALITY_WEBP_QUALITY = 1.0;
 
 export type UploadStageId =
   | 'validation'
@@ -22,8 +24,8 @@ export type UploadStageId =
 
 export const UPLOAD_STAGE_LABELS: Record<UploadStageId, string> = {
   validation: 'File validation',
-  'webp-main': 'Main WebP conversion',
-  'webp-thumb': 'Thumbnail WebP conversion',
+  'webp-main': 'Prepare main image',
+  'webp-thumb': 'Prepare thumbnail',
   'edge-function': 'Edge Function (admin-upload)',
   'upload-main': 'Main image upload',
   'upload-thumb': 'Thumbnail upload',
@@ -136,6 +138,41 @@ export function isHeicFile(file: { name?: string; type?: string }): boolean {
   );
 }
 
+export function isWebpFile(file: { name?: string; type?: string }): boolean {
+  const mime = (file.type ?? '').toLowerCase();
+  const name = (file.name ?? '').toLowerCase();
+  return mime === 'image/webp' || /\.webp$/i.test(name);
+}
+
+/**
+ * Pure encoding profile selector used by both tests and the browser pipeline.
+ * Hero banners preserve original dimensions and encode at maximum quality (1.0) without compression.
+ */
+export function resolveImageEncodingProfile(options?: { preserveQuality?: boolean }): {
+  preserveOriginalDimensions: boolean;
+  maxDimension: number | null;
+  quality: number;
+  allowFallbackCompression: boolean;
+  maxOutputBytes: number;
+} {
+  if (options?.preserveQuality) {
+    return {
+      preserveOriginalDimensions: true,
+      maxDimension: null,
+      quality: HIGH_QUALITY_WEBP_QUALITY,
+      allowFallbackCompression: false,
+      maxOutputBytes: MAX_HIGH_QUALITY_WEBP_BYTES,
+    };
+  }
+  return {
+    preserveOriginalDimensions: false,
+    maxDimension: MAX_MAIN_IMAGE_DIMENSION,
+    quality: WEBP_QUALITY,
+    allowFallbackCompression: true,
+    maxOutputBytes: MAX_CONVERTED_WEBP_BYTES,
+  };
+}
+
 /**
  * Extracts exact HTTP status, code, message, details, and hint from a
  * supabase.functions.invoke() error (FunctionsHttpError / FunctionsFetchError / FunctionsRelayError).
@@ -222,7 +259,7 @@ export async function extractEdgeFunctionError(fnError: unknown): Promise<{
 /**
  * Converts HEIC/HEIF images to JPEG in the browser using heic2any before canvas decoding.
  */
-async function prepareDecodableBlob(file: File): Promise<Blob> {
+async function prepareDecodableBlob(file: File, preserveQuality = false): Promise<Blob> {
   if (!isHeicFile(file)) {
     return file;
   }
@@ -234,8 +271,8 @@ async function prepareDecodableBlob(file: File): Promise<Blob> {
   }) => Promise<Blob | Blob[]>;
   const converted = await heic2anyFn({
     blob: file,
-    toType: 'image/jpeg',
-    quality: 0.92,
+    toType: preserveQuality ? 'image/png' : 'image/jpeg',
+    quality: preserveQuality ? 1 : 0.92,
   });
   return Array.isArray(converted) ? converted[0] : converted;
 }
@@ -298,20 +335,24 @@ async function decodeImageSourceWithExif(
 
 /**
  * Draws an image onto a canvas and exports a verified image/webp Blob.
- * Throws "Could not convert image" if canvas.toBlob returns null or non-WebP output.
+ * When preserveQuality is true, encodes at maximum quality (1.0) without downscaling or lossy fallback compression.
  */
 async function renderCanvasToWebpBlob(
   source: CanvasImageSource,
   width: number,
   height: number,
   quality: number,
+  options?: { allowFallbackCompression?: boolean; maxOutputBytes?: number },
 ): Promise<Blob> {
+  const allowFallbackCompression = options?.allowFallbackCompression ?? true;
+  const maxOutputBytes = options?.maxOutputBytes ?? MAX_CONVERTED_WEBP_BYTES;
+
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) {
-    throw new Error('Could not convert image (2D canvas context unavailable).');
+    throw new Error('Could not process image (2D canvas context unavailable).');
   }
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
@@ -322,11 +363,11 @@ async function renderCanvasToWebpBlob(
       canvas.toBlob(
         (blob) => {
           if (!blob) {
-            reject(new Error('Could not convert image'));
+            reject(new Error('Could not process image'));
             return;
           }
           if (blob.type && blob.type !== 'image/webp') {
-            reject(new Error(`Could not convert image (browser produced ${blob.type} instead of image/webp)`));
+            reject(new Error('Could not process image format'));
             return;
           }
           resolve(blob);
@@ -337,26 +378,27 @@ async function renderCanvasToWebpBlob(
     });
 
   let blob = await encode(quality);
-  if (blob.size > MAX_CONVERTED_WEBP_BYTES && quality > FALLBACK_WEBP_QUALITY) {
+  if (allowFallbackCompression && blob.size > maxOutputBytes && quality > FALLBACK_WEBP_QUALITY) {
     blob = await encode(FALLBACK_WEBP_QUALITY);
   }
-  if (blob.size > MAX_CONVERTED_WEBP_BYTES) {
+  if (blob.size > maxOutputBytes) {
     throw new Error(
-      `Converted WebP exceeds the 2 MB storage limit (${formatFileSize(blob.size)}). Try a smaller photo.`,
+      `Image exceeds the ${formatFileSize(maxOutputBytes)} upload limit (${formatFileSize(blob.size)}). Try a smaller photo.`,
     );
   }
   if (blob.size <= 0) {
-    throw new Error('Could not convert image (output was empty).');
+    throw new Error('Could not process image (output was empty).');
   }
   return blob;
 }
 
 /**
- * Runs stages (a) file validation, (b) main WebP conversion, and (c) thumbnail WebP conversion
+ * Runs stages (a) file validation, (b) main image preparation (WebP), and (c) thumbnail preparation
  * with dedicated try/catch and structured error logging for each stage.
  */
 export async function prepareAndConvertImageStages(params: {
   file: File;
+  preserveQuality?: boolean;
   onProgress?: (percent: number, stageText: string) => void;
   onStageResult?: (result: UploadStageResult) => void;
 }): Promise<{
@@ -365,12 +407,13 @@ export async function prepareAndConvertImageStages(params: {
   width: number;
   height: number;
 }> {
-  const { file, onProgress, onStageResult } = params;
+  const { file, preserveQuality = false, onProgress, onStageResult } = params;
+  const profile = resolveImageEncodingProfile({ preserveQuality });
 
   // Stage (a): File validation
   const tValStart = performance.now();
   try {
-    onProgress?.(10, 'Validating file…');
+    onProgress?.(10, 'Uploading…');
     const validation = validateRawImageFile(file);
     if (!validation.valid) {
       throw new Error(validation.error);
@@ -401,28 +444,47 @@ export async function prepareAndConvertImageStages(params: {
     throw new UploadStageError(info);
   }
 
-  // Decode source image (with HEIC -> JPEG conversion if needed + EXIF orientation)
+  // Decode source image (with HEIC decoding if needed + EXIF orientation)
   let decoded: { source: CanvasImageSource; width: number; height: number; cleanup: () => void };
   const tMainStart = performance.now();
   let mainBlob: Blob;
   let mainDims: { width: number; height: number };
 
-  // Stage (b): WebP conversion of the main image (<= 1600px)
+  // Stage (b): Prepare main image in WebP format
+  // For hero banners (preserveQuality=true): preserve original resolution & quality=1.0 without compression.
   try {
-    onProgress?.(20, isHeicFile(file) ? 'Converting HEIC to WebP…' : 'Converting main photo to WebP…');
-    const decodableBlob = await prepareDecodableBlob(file);
+    onProgress?.(20, 'Uploading…');
+    const decodableBlob = await prepareDecodableBlob(file, preserveQuality);
     decoded = await decodeImageSourceWithExif(decodableBlob, file.name);
-    mainDims = computeResizedDimensions(decoded.width, decoded.height, MAX_MAIN_IMAGE_DIMENSION);
-    mainBlob = await renderCanvasToWebpBlob(decoded.source, mainDims.width, mainDims.height, WEBP_QUALITY);
+    mainDims = profile.preserveOriginalDimensions
+      ? { width: Math.max(1, Math.round(decoded.width)), height: Math.max(1, Math.round(decoded.height)) }
+      : computeResizedDimensions(decoded.width, decoded.height, profile.maxDimension ?? MAX_MAIN_IMAGE_DIMENSION);
+
+    if (preserveQuality && isWebpFile(file) && file.size <= profile.maxOutputBytes) {
+      // Preserve already-WebP hero banner bytes verbatim with zero re-encoding
+      mainBlob = file.type === 'image/webp' ? file : new Blob([file], { type: 'image/webp' });
+    } else {
+      mainBlob = await renderCanvasToWebpBlob(
+        decoded.source,
+        mainDims.width,
+        mainDims.height,
+        profile.quality,
+        {
+          allowFallbackCompression: profile.allowFallbackCompression,
+          maxOutputBytes: profile.maxOutputBytes,
+        },
+      );
+    }
+
     onStageResult?.({
       stage: 'webp-main',
       label: UPLOAD_STAGE_LABELS['webp-main'],
       status: 'pass',
       durationMs: Math.round(performance.now() - tMainStart),
-      detail: `${mainDims.width}×${mainDims.height} · ${formatFileSize(mainBlob.size)} (${mainBlob.type})`,
+      detail: `${mainDims.width}×${mainDims.height} · ${formatFileSize(mainBlob.size)}`,
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Could not convert image';
+    const message = err instanceof Error ? err.message : 'Could not process image';
     const info: UploadErrorDetails = {
       stage: 'webp-main',
       stageLabel: UPLOAD_STAGE_LABELS['webp-main'],
@@ -440,11 +502,11 @@ export async function prepareAndConvertImageStages(params: {
     throw new UploadStageError(info);
   }
 
-  // Stage (c): WebP conversion of the 480px thumbnail
+  // Stage (c): Prepare 480px thumbnail for fast admin lists
   const tThumbStart = performance.now();
   let thumbBlob: Blob;
   try {
-    onProgress?.(30, 'Generating 480px WebP thumbnail…');
+    onProgress?.(30, 'Uploading…');
     const thumbDims = computeResizedDimensions(decoded.width, decoded.height, MAX_THUMB_DIMENSION);
     thumbBlob = await renderCanvasToWebpBlob(decoded.source, thumbDims.width, thumbDims.height, WEBP_QUALITY);
     onStageResult?.({
@@ -452,10 +514,10 @@ export async function prepareAndConvertImageStages(params: {
       label: UPLOAD_STAGE_LABELS['webp-thumb'],
       status: 'pass',
       durationMs: Math.round(performance.now() - tThumbStart),
-      detail: `${thumbDims.width}×${thumbDims.height} · ${formatFileSize(thumbBlob.size)} (${thumbBlob.type})`,
+      detail: `${thumbDims.width}×${thumbDims.height} · ${formatFileSize(thumbBlob.size)}`,
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Could not convert image';
+    const message = err instanceof Error ? err.message : 'Could not process image';
     const info: UploadErrorDetails = {
       stage: 'webp-thumb',
       stageLabel: UPLOAD_STAGE_LABELS['webp-thumb'],

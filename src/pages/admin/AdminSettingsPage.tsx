@@ -1,14 +1,18 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Activity,
   CheckCircle2,
+  Clock,
   Edit3,
   FileText,
   Image as ImageIcon,
   KeyRound,
+  Link2,
   Loader2,
+  Monitor,
   Plus,
   Save,
+  Smartphone,
   Store,
   Trash2,
   X,
@@ -21,6 +25,7 @@ import {
   adminDeleteMedia,
   adminGetAllSettings,
   adminListBanners,
+  adminListCategories,
   adminListHeroSlides,
   adminListPolicies,
   adminUpdatePolicy,
@@ -29,6 +34,7 @@ import {
   adminUpsertHeroSlide,
   uploadWebpMediaPipeline,
   type AdminBannerRow,
+  type AdminCategoryRow,
   type AdminHeroSlideRow,
 } from '../../lib/adminApi';
 import {
@@ -44,6 +50,15 @@ import { ImageUploader, type UploadedImageItem } from '../../components/admin/Im
 import { StorageImage } from '../../components/ui/StorageImage';
 import { ConfirmDeleteModal } from '../../components/admin/ConfirmDeleteModal';
 import { ChangePasswordModal } from '../../components/admin/ChangePasswordModal';
+import {
+  buildSlideNavigationPresets,
+  DEFAULT_HERO_SLIDE_INTERVAL_SECONDS,
+  MAX_HERO_SLIDE_INTERVAL_SECONDS,
+  MIN_HERO_SLIDE_INTERVAL_SECONDS,
+  normalizeHeroSlideIntervalSeconds,
+  resolveHeroSlideTitle,
+  sanitizeSlideNavigationLink,
+} from '../../utils/heroCarousel';
 
 const POLICY_SLUGS: Array<{ slug: string; defaultTitle: string; defaultBody: string }> = [
   {
@@ -105,8 +120,13 @@ export function AdminSettingsPage() {
   const [policyBody, setPolicyBody] = useState('');
   const [savingPolicy, setSavingPolicy] = useState(false);
 
-  // Hero Slides
+  // Hero Slides & Timing
   const [slides, setSlides] = useState<AdminHeroSlideRow[]>([]);
+  const [categories, setCategories] = useState<AdminCategoryRow[]>([]);
+  const [heroIntervalSeconds, setHeroIntervalSeconds] = useState<string>(
+    String(DEFAULT_HERO_SLIDE_INTERVAL_SECONDS),
+  );
+  const [savingHeroInterval, setSavingHeroInterval] = useState(false);
   const [editingSlideId, setEditingSlideId] = useState<string | null>(null);
   const [slideTitle, setSlideTitle] = useState('');
   const [slideSubtitle, setSlideSubtitle] = useState('');
@@ -115,6 +135,7 @@ export function AdminSettingsPage() {
   const [slideOrder, setSlideOrder] = useState('1');
   const [slideActive, setSlideActive] = useState(true);
   const [slideImage, setSlideImage] = useState<UploadedImageItem[]>([]);
+  const [slideMobileImage, setSlideMobileImage] = useState<UploadedImageItem[]>([]);
   const [savingSlide, setSavingSlide] = useState(false);
   const [deleteSlideTarget, setDeleteSlideTarget] = useState<AdminHeroSlideRow | null>(null);
   const [deletingSlide, setDeletingSlide] = useState(false);
@@ -134,6 +155,16 @@ export function AdminSettingsPage() {
   const [diagPreviewUrl, setDiagPreviewUrl] = useState<string | null>(null);
   const [diagSummary, setDiagSummary] = useState<string | null>(null);
 
+  const slideNavPresets = useMemo(
+    () => buildSlideNavigationPresets(categories),
+    [categories],
+  );
+
+  const matchedNavPreset = useMemo(() => {
+    const normalized = sanitizeSlideNavigationLink(slideBtnLink);
+    return slideNavPresets.some((p) => p.value === normalized) ? normalized : '__custom__';
+  }, [slideBtnLink, slideNavPresets]);
+
   const hydratePolicyEditor = useCallback((slug: string, list: DbPolicy[]) => {
     const existing = list.find((p) => p.slug === slug);
     const fallback = POLICY_SLUGS.find((p) => p.slug === slug);
@@ -145,23 +176,31 @@ export function AdminSettingsPage() {
     if (!token) return;
     setLoading(true);
     try {
-      const [settings, polList, slideList, bannerList] = await Promise.all([
+      const [settings, polList, slideList, bannerList, categoryList] = await Promise.all([
         adminGetAllSettings(token),
         adminListPolicies(token),
         adminListHeroSlides(token),
         adminListBanners(token),
+        adminListCategories(token).catch(() => []),
       ]);
 
       setWhatsappNumber(settings.whatsapp_number || '919585262522');
       setEmail(settings.email || '');
       setInstagram(settings.instagram || '');
+      setHeroIntervalSeconds(
+        String(normalizeHeroSlideIntervalSeconds(settings.hero_slide_interval_seconds)),
+      );
 
       setPolicies(polList);
       hydratePolicyEditor(selectedSlug, polList);
 
       setSlides(slideList);
+      setSlideOrder(String(slideList.length + 1));
+      setCategories(categoryList);
       setBanners(bannerList);
-      const jwBanner = bannerList.find((b) => b.key === 'jewellery_banner') ?? bannerList[0];
+      const jwBanner =
+        bannerList.find((b) => b.key === 'jewellery_feature' || b.key === 'jewellery_banner') ??
+        bannerList[0];
       if (jwBanner) {
         setBannerTitle(jwBanner.title);
         setBannerSubtitle(jwBanner.subtitle);
@@ -258,15 +297,40 @@ export function AdminSettingsPage() {
     }
   };
 
-  const resetSlideForm = () => {
+  const handleSaveHeroInterval = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    const normalized = normalizeHeroSlideIntervalSeconds(heroIntervalSeconds);
+    setHeroIntervalSeconds(String(normalized));
+    setSavingHeroInterval(true);
+    try {
+      await adminUpdateSetting(token, 'hero_slide_interval_seconds', normalized);
+      showToast({
+        type: 'success',
+        title: 'Slide interval saved',
+        description: `Homepage slides will advance every ${normalized} ${normalized === 1 ? 'second' : 'seconds'} when multiple slides are active.`,
+      });
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'Save failed',
+        description: err instanceof Error ? err.message : 'Unable to save slide timing.',
+      });
+    } finally {
+      setSavingHeroInterval(false);
+    }
+  };
+
+  const resetSlideForm = (nextOrder?: number) => {
     setEditingSlideId(null);
     setSlideTitle('');
     setSlideSubtitle('');
     setSlideBtnText('Shop the Collection');
     setSlideBtnLink('/collections');
-    setSlideOrder(String(slides.length + 1));
+    setSlideOrder(String(nextOrder ?? slides.length + 1));
     setSlideActive(true);
     setSlideImage([]);
+    setSlideMobileImage([]);
   };
 
   const startEditSlide = (s: AdminHeroSlideRow) => {
@@ -274,7 +338,7 @@ export function AdminSettingsPage() {
     setSlideTitle(s.title);
     setSlideSubtitle(s.subtitle);
     setSlideBtnText(s.button_text);
-    setSlideBtnLink(s.button_link);
+    setSlideBtnLink(sanitizeSlideNavigationLink(s.button_link));
     setSlideOrder(String(s.sort_order));
     setSlideActive(s.is_active);
     setSlideImage(
@@ -290,30 +354,60 @@ export function AdminSettingsPage() {
           ]
         : [],
     );
+    setSlideMobileImage(
+      s.mobile_storage_path || s.mobile_preview_url
+        ? [
+            {
+              media_id: s.mobile_media_id || `mobile-${s.id}`,
+              storage_path: s.mobile_storage_path || 'hero/slide-mobile.webp',
+              thumb_path: null,
+              is_main: true,
+              preview_url: s.mobile_preview_url ?? null,
+            },
+          ]
+        : [],
+    );
   };
 
   const handleSaveSlide = async (e: FormEvent) => {
     e.preventDefault();
-    if (!token || !slideTitle.trim()) return;
+    if (!token) return;
+    if (!slideImage[0]?.media_id) {
+      showToast({
+        type: 'error',
+        title: 'Desktop & tablet banner required',
+        description: 'Please upload a Desktop & Tablet banner image before saving this slide.',
+      });
+      return;
+    }
+
+    const parsedOrder = Math.max(1, Number(slideOrder) || slides.length + 1);
+    const resolvedTitle = resolveHeroSlideTitle(slideTitle, parsedOrder);
+    const sanitizedLink = sanitizeSlideNavigationLink(slideBtnLink);
+    const mobileItem = slideMobileImage[0] ?? null;
+
     setSavingSlide(true);
     try {
       await adminUpsertHeroSlide(token, {
         id: editingSlideId,
-        title: slideTitle.trim(),
+        title: resolvedTitle,
         subtitle: slideSubtitle.trim(),
         button_text: slideBtnText.trim() || 'Shop the Collection',
-        button_link: slideBtnLink.trim() || '/collections',
-        media_id: slideImage[0]?.media_id ?? null,
-        sort_order: Number(slideOrder) || 1,
+        button_link: sanitizedLink,
+        media_id: slideImage[0].media_id,
+        mobile_media_id: mobileItem?.media_id ?? null,
+        mobile_storage_path: mobileItem?.storage_path ?? null,
+        sort_order: parsedOrder,
         is_active: slideActive,
       });
       showToast({
         type: 'success',
-        title: editingSlideId ? 'Hero slide updated' : 'Hero slide created',
+        title: editingSlideId ? 'Hero slide updated' : 'Hero slide added',
+        description: `Clicking this banner navigates to ${sanitizedLink}.`,
       });
-      resetSlideForm();
       const refreshed = await adminListHeroSlides(token);
       setSlides(refreshed);
+      resetSlideForm(refreshed.length + 1);
     } catch (err) {
       showToast({
         type: 'error',
@@ -332,9 +426,9 @@ export function AdminSettingsPage() {
       await adminDeleteHeroSlide(token, deleteSlideTarget.id);
       showToast({ type: 'success', title: 'Hero slide deleted' });
       setDeleteSlideTarget(null);
-      if (editingSlideId === deleteSlideTarget.id) resetSlideForm();
       const refreshed = await adminListHeroSlides(token);
       setSlides(refreshed);
+      if (editingSlideId === deleteSlideTarget.id) resetSlideForm(refreshed.length + 1);
     } catch (err) {
       showToast({
         type: 'error',
@@ -351,13 +445,15 @@ export function AdminSettingsPage() {
     if (!token) return;
     setSavingBanner(true);
     try {
-      const targetKey = banners[0]?.key || 'jewellery_banner';
+      const targetKey =
+        banners.find((b) => b.key === 'jewellery_feature' || b.key === 'jewellery_banner')?.key ||
+        'jewellery_feature';
       await adminUpsertBanner(token, {
         key: targetKey,
         title: bannerTitle.trim(),
         subtitle: bannerSubtitle.trim(),
         button_text: bannerBtnText.trim() || 'Shop Jewellery',
-        button_link: bannerBtnLink.trim() || '/jewellery',
+        button_link: sanitizeSlideNavigationLink(bannerBtnLink),
         media_id: bannerImage[0]?.media_id ?? null,
       });
       showToast({
@@ -619,7 +715,7 @@ export function AdminSettingsPage() {
                   </h2>
                 </div>
                 <p className="mt-1 text-xs text-muted">
-                  Generates a 100×100 test photo (&ldquo;Artboard 1.jpg.jpeg&rdquo;) and tests every stage from WebP conversion through signed upload and media registration.
+                  Generates a 100×100 test photo (&ldquo;Artboard 1.jpg.jpeg&rdquo;) and tests every stage through signed upload and media registration.
                 </p>
               </div>
               <button
@@ -786,7 +882,82 @@ export function AdminSettingsPage() {
       {/* TAB 3: HERO SLIDES & BANNERS */}
       {tab === 'media' && (
         <div className="space-y-8">
-          {/* Hero Slides CRUD */}
+          {/* Slide Auto-Advance Timing Control */}
+          <form
+            onSubmit={handleSaveHeroInterval}
+            className="bg-card border border-border rounded-[6px] p-5 shadow-[var(--shadow-card)] flex flex-col lg:flex-row lg:items-end justify-between gap-4"
+          >
+            <div className="space-y-1 max-w-xl">
+              <div className="flex items-center gap-2">
+                <Clock className="w-4 h-4 text-gold-dark shrink-0" aria-hidden="true" />
+                <h2 className="font-serif text-xl font-semibold text-espresso">
+                  Hero Slide Auto-Advance Timing
+                </h2>
+              </div>
+              <p className="text-xs text-muted leading-relaxed">
+                Choose how many seconds each homepage banner stays visible before smoothly fading to
+                the next slide when more than 1 slide is active (default:{' '}
+                {DEFAULT_HERO_SLIDE_INTERVAL_SECONDS}s).
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-end gap-3">
+              <div>
+                <label
+                  htmlFor="hero-slide-interval"
+                  className="block text-xs font-bold text-espresso mb-1"
+                >
+                  Change Slide Every (Seconds)
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="hero-slide-interval"
+                    type="number"
+                    min={MIN_HERO_SLIDE_INTERVAL_SECONDS}
+                    max={MAX_HERO_SLIDE_INTERVAL_SECONDS}
+                    step={1}
+                    value={heroIntervalSeconds}
+                    onChange={(e) => setHeroIntervalSeconds(e.target.value)}
+                    className="w-24 h-10 px-3 bg-cream/70 border border-border rounded-[4px] text-sm font-bold tabular-nums text-espresso focus:border-gold"
+                  />
+                  <div className="flex items-center gap-1" role="group" aria-label="Quick interval presets">
+                    {[2, 3, 5, 7].map((sec) => {
+                      const active = Number(heroIntervalSeconds) === sec;
+                      return (
+                        <button
+                          key={sec}
+                          type="button"
+                          onClick={() => setHeroIntervalSeconds(String(sec))}
+                          className={`h-10 px-2.5 rounded-[4px] border text-xs font-bold tabular-nums transition-colors ${
+                            active
+                              ? 'bg-primary text-cream border-primary'
+                              : 'bg-cream text-espresso border-border hover:border-gold'
+                          }`}
+                        >
+                          {sec}s
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={savingHeroInterval}
+                className="h-10 px-5 bg-primary text-cream rounded-[4px] text-xs font-bold uppercase tracking-[0.1em] hover:bg-chocolate disabled:opacity-60 inline-flex items-center gap-1.5 whitespace-nowrap"
+              >
+                {savingHeroInterval ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Save className="w-4 h-4" />
+                )}
+                <span>Save Timing</span>
+              </button>
+            </div>
+          </form>
+
+          {/* Hero Slides CRUD (Full-Viewport Image-Only Banners) */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <form
               onSubmit={handleSaveSlide}
@@ -794,12 +965,12 @@ export function AdminSettingsPage() {
             >
               <div className="flex items-center justify-between">
                 <h2 className="font-serif text-xl font-semibold text-espresso">
-                  {editingSlideId ? 'Edit Hero Slide' : 'Add Hero Slide'}
+                  {editingSlideId ? 'Edit Hero Image' : 'Add Hero Image'}
                 </h2>
                 {editingSlideId && (
                   <button
                     type="button"
-                    onClick={resetSlideForm}
+                    onClick={() => resetSlideForm()}
                     className="text-xs font-bold text-muted hover:text-espresso inline-flex items-center gap-1"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -808,66 +979,110 @@ export function AdminSettingsPage() {
                 )}
               </div>
 
+              <p className="text-xs text-muted leading-relaxed">
+                Upload separate full-resolution banner images for Desktop/Tablet and Mobile, then
+                pick where tapping or clicking anywhere on the banner navigates.
+              </p>
+
+              <div className="space-y-4 pt-1">
+                <div className="rounded-[6px] border border-border bg-cream/40 p-3.5 space-y-2">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-gold-dark">
+                    <Monitor className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>Desktop &amp; Tablet View</span>
+                  </div>
+                  <ImageUploader
+                    folder="hero"
+                    preserveQuality
+                    multiple={false}
+                    value={slideImage}
+                    onChange={setSlideImage}
+                    label="Desktop & Tablet Banner Image *"
+                    helperText="Shown on desktop and tablet screens. High-resolution landscape image (up to 10 MB)."
+                  />
+                </div>
+
+                <div className="rounded-[6px] border border-border bg-cream/40 p-3.5 space-y-2">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-gold-dark">
+                    <Smartphone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>Mobile View</span>
+                  </div>
+                  <ImageUploader
+                    folder="hero"
+                    preserveQuality
+                    multiple={false}
+                    value={slideMobileImage}
+                    onChange={setSlideMobileImage}
+                    label="Mobile Banner Image"
+                    helperText="Shown on mobile screens. High-resolution portrait image (up to 10 MB). Uses the desktop image if left empty."
+                  />
+                </div>
+              </div>
+
               <div>
-                <label htmlFor="slide-sub" className="block text-xs font-bold text-espresso mb-1">
-                  Eyebrow / Subtitle
+                <label
+                  htmlFor="slide-nav-preset"
+                  className="block text-xs font-bold text-espresso mb-1"
+                >
+                  Click Navigation Page
+                </label>
+                <select
+                  id="slide-nav-preset"
+                  value={matchedNavPreset}
+                  onChange={(e) => {
+                    if (e.target.value !== '__custom__') {
+                      setSlideBtnLink(e.target.value);
+                    }
+                  }}
+                  className="w-full h-10 px-3 bg-cream/70 border border-border rounded-[4px] text-xs font-medium text-espresso focus:border-gold"
+                >
+                  {slideNavPresets.map((preset) => (
+                    <option key={preset.value} value={preset.value}>
+                      {preset.label}
+                    </option>
+                  ))}
+                  <option value="__custom__">Custom Page Path / URL</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="slide-link" className="block text-xs font-bold text-espresso mb-1">
+                  Destination Link *
                 </label>
                 <input
-                  id="slide-sub"
+                  id="slide-link"
                   type="text"
-                  value={slideSubtitle}
-                  onChange={(e) => setSlideSubtitle(e.target.value)}
-                  placeholder="New Collection"
-                  className="w-full h-10 px-3 bg-cream/70 border border-border rounded-[4px] text-sm text-espresso focus:border-gold"
+                  required
+                  value={slideBtnLink}
+                  onChange={(e) => setSlideBtnLink(e.target.value)}
+                  placeholder="/collections or /category/necklace"
+                  className="w-full h-10 px-3 bg-cream/70 border border-border rounded-[4px] text-xs font-mono text-espresso focus:border-gold"
                 />
+                <p className="text-[11px] text-muted mt-1">
+                  Clicking anywhere on this hero banner navigates customers to this page.
+                </p>
               </div>
 
               <div>
                 <label htmlFor="slide-title" className="block text-xs font-bold text-espresso mb-1">
-                  Headline *
+                  Slide Name / Alt Text (optional)
                 </label>
                 <input
                   id="slide-title"
                   type="text"
-                  required
                   value={slideTitle}
                   onChange={(e) => setSlideTitle(e.target.value)}
-                  placeholder="Festive Elegance"
+                  placeholder="Festival Celebration Banner"
                   className="w-full h-10 px-3 bg-cream/70 border border-border rounded-[4px] text-sm text-espresso focus:border-gold"
                 />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="slide-btn" className="block text-xs font-bold text-espresso mb-1">
-                    Button Text
-                  </label>
-                  <input
-                    id="slide-btn"
-                    type="text"
-                    value={slideBtnText}
-                    onChange={(e) => setSlideBtnText(e.target.value)}
-                    className="w-full h-10 px-3 bg-cream/70 border border-border rounded-[4px] text-xs text-espresso focus:border-gold"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="slide-link" className="block text-xs font-bold text-espresso mb-1">
-                    Button Link
-                  </label>
-                  <input
-                    id="slide-link"
-                    type="text"
-                    value={slideBtnLink}
-                    onChange={(e) => setSlideBtnLink(e.target.value)}
-                    className="w-full h-10 px-3 bg-cream/70 border border-border rounded-[4px] text-xs font-mono text-espresso focus:border-gold"
-                  />
-                </div>
+                <p className="text-[11px] text-muted mt-1">
+                  Shown only in admin &amp; image alt text — never overlaid on the homepage image.
+                </p>
               </div>
 
               <div className="flex items-center justify-between gap-3">
                 <div className="w-28">
                   <label htmlFor="slide-order" className="block text-xs font-bold text-espresso mb-1">
-                    Sort Order
+                    Slide Order
                   </label>
                   <input
                     id="slide-order"
@@ -889,14 +1104,6 @@ export function AdminSettingsPage() {
                 </label>
               </div>
 
-              <ImageUploader
-                folder="hero"
-                multiple={false}
-                value={slideImage}
-                onChange={setSlideImage}
-                label="Hero Slide Photo (Wide 16:9)"
-              />
-
               <button
                 type="submit"
                 disabled={savingSlide}
@@ -909,67 +1116,136 @@ export function AdminSettingsPage() {
                 ) : (
                   <Plus className="w-4 h-4" />
                 )}
-                <span>{editingSlideId ? 'Save Slide' : 'Add Hero Slide'}</span>
+                <span>{editingSlideId ? 'Save Hero Slide' : 'Add Hero Slide'}</span>
               </button>
             </form>
 
             <div className="lg:col-span-2 space-y-3">
-              <h2 className="font-serif text-xl font-semibold text-espresso">
-                Active Homepage Hero Slides ({slides.length})
-              </h2>
-              {slides.map((s) => (
-                <div
-                  key={s.id}
-                  className="bg-card border border-border rounded-[6px] p-4 shadow-[var(--shadow-card)] flex flex-col sm:flex-row items-start sm:items-center gap-4"
-                >
-                  <div className="w-full sm:w-36 aspect-[16/9] rounded-[4px] overflow-hidden bg-cream border border-border shrink-0">
-                    {s.preview_url ? (
-                      <img
-                        src={s.preview_url}
-                        alt={s.title}
-                        loading="lazy"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <StorageImage
-                        storagePath={s.storage_path}
-                        alt={s.title}
-                        fallbackLabel={s.title}
-                        loading="lazy"
-                      />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-gold-dark">
-                      {s.subtitle || 'Hero Slide'} · Order #{s.sort_order}
-                    </p>
-                    <h3 className="font-serif text-lg font-semibold text-espresso truncate">
-                      {s.title}
-                    </h3>
-                    <p className="text-xs text-muted mt-0.5">
-                      CTA: <strong>{s.button_text}</strong> → <span className="font-mono">{s.button_link}</span>
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => startEditSlide(s)}
-                      aria-label={`Edit ${s.title}`}
-                      className="p-2 rounded-[4px] border border-border bg-cream text-espresso hover:border-gold"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleteSlideTarget(s)}
-                      aria-label={`Delete ${s.title}`}
-                      className="p-2 rounded-[4px] border border-border bg-cream text-muted hover:text-error hover:border-error/50"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-serif text-xl font-semibold text-espresso">
+                  Homepage Hero Slides ({slides.length})
+                </h2>
+                <span className="text-xs text-muted">
+                  {slides.filter((s) => s.is_active).length > 1
+                    ? `Auto-advancing every ${normalizeHeroSlideIntervalSeconds(heroIntervalSeconds)}s`
+                    : 'Add 2+ active slides to enable smooth auto-sliding'}
+                </span>
+              </div>
+              {slides.length === 0 ? (
+                <div className="bg-card border border-dashed border-border-strong rounded-[6px] p-8 text-center text-sm text-muted">
+                  No hero images uploaded yet. Upload your first homepage banner on the left.
                 </div>
-              ))}
+              ) : (
+                slides.map((s) => (
+                  <div
+                    key={s.id}
+                    className="bg-card border border-border rounded-[6px] p-4 shadow-[var(--shadow-card)] flex flex-col sm:flex-row items-start sm:items-center gap-4"
+                  >
+                    <div className="flex items-end gap-2.5 shrink-0 w-full sm:w-auto">
+                      <div className="space-y-1 flex-1 sm:flex-none">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-muted">
+                          <Monitor className="w-3 h-3 text-gold-dark" aria-hidden="true" />
+                          <span>Desktop &amp; Tablet</span>
+                        </span>
+                        <div className="w-full sm:w-36 aspect-[16/9] rounded-[4px] overflow-hidden bg-cream border border-border">
+                          {s.preview_url ? (
+                            <img
+                              src={s.preview_url}
+                              alt={`${s.title} desktop and tablet banner`}
+                              loading="lazy"
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <StorageImage
+                              storagePath={s.storage_path}
+                              alt={`${s.title} desktop and tablet banner`}
+                              fallbackLabel={s.title}
+                              loading="lazy"
+                            />
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1 shrink-0">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-muted">
+                          <Smartphone className="w-3 h-3 text-gold-dark" aria-hidden="true" />
+                          <span>Mobile</span>
+                        </span>
+                        <div className="w-16 aspect-[3/4] rounded-[4px] overflow-hidden bg-cream border border-border">
+                          {s.mobile_preview_url ? (
+                            <img
+                              src={s.mobile_preview_url}
+                              alt={`${s.title} mobile banner`}
+                              loading="lazy"
+                              className="w-full h-full object-cover"
+                            />
+                          ) : s.mobile_storage_path ? (
+                            <StorageImage
+                              storagePath={s.mobile_storage_path}
+                              alt={`${s.title} mobile banner`}
+                              fallbackLabel="Mobile"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center p-1 text-center text-[9px] font-semibold leading-tight text-muted bg-beige/60">
+                              Uses Desktop
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-gold-dark">
+                          Slide #{s.sort_order}
+                        </span>
+                        <span
+                          className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-[3px] ${
+                            s.is_active
+                              ? 'bg-success-bg text-success'
+                              : 'bg-beige text-muted'
+                          }`}
+                        >
+                          {s.is_active ? 'Active' : 'Hidden'}
+                        </span>
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-[3px] bg-beige text-espresso">
+                          {s.mobile_storage_path || s.mobile_preview_url
+                            ? 'Desktop + Mobile'
+                            : 'Shared Image'}
+                        </span>
+                      </div>
+                      <h3 className="font-serif text-lg font-semibold text-espresso truncate mt-0.5">
+                        {s.title}
+                      </h3>
+                      <p className="text-xs text-muted mt-1 inline-flex items-center gap-1.5 break-all">
+                        <Link2 className="w-3.5 h-3.5 text-gold-dark shrink-0" aria-hidden="true" />
+                        <span>Click navigates to:</span>
+                        <span className="font-mono font-bold text-espresso">
+                          {sanitizeSlideNavigationLink(s.button_link)}
+                        </span>
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => startEditSlide(s)}
+                        aria-label={`Edit ${s.title}`}
+                        className="p-2 rounded-[4px] border border-border bg-cream text-espresso hover:border-gold"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteSlideTarget(s)}
+                        aria-label={`Delete ${s.title}`}
+                        className="p-2 rounded-[4px] border border-border bg-cream text-muted hover:text-error hover:border-error/50"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
 

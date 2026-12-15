@@ -3,8 +3,8 @@ import { BRAND_CONTACT } from '../../utils/navigation';
 
 export function TopBar() {
   return (
-    <div className="bg-chocolate text-[#E0E0E0] border-b border-white/10 text-[12px] leading-none">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+    <div className="bg-chocolate text-[#E0E0E0] border-b border-white/10 text-[12px] leading-none h-9 flex items-center">
+      <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-nowrap items-center justify-between gap-x-4 sm:gap-x-6 overflow-hidden">
         {/* Left: Social & Email */}
         <div className="flex items-center gap-5 min-w-0">
           <a

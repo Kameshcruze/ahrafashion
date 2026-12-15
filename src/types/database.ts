@@ -21,7 +21,8 @@ export type PublicSettingKey =
   | 'upi_enabled'
   | 'cod_enabled'
   | 'free_delivery_enabled'
-  | 'free_delivery_threshold';
+  | 'free_delivery_threshold'
+  | 'hero_slide_interval_seconds';
 
 export type AllSettingKey = PublicSettingKey | 'upi_id' | 'upi_qr_media_id';
 

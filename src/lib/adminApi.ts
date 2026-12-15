@@ -31,6 +31,14 @@ import {
 import { calculateAutoSalePrice, slugifyText } from '../utils/adminHelpers';
 import { classifyAdminLoginError, toFriendlyErrorMessage } from '../utils/friendlyErrors';
 import {
+  encodeHeroMobileMeta,
+  HERO_CAROUSEL_BANNER_KEY,
+  normalizeHeroSlideIntervalSeconds,
+  parseHeroMobileMeta,
+  resolveHeroSlideTitle,
+  sanitizeSlideNavigationLink,
+} from '../utils/heroCarousel';
+import {
   extractEdgeFunctionError,
   logUploadStageError,
   sanitizeSignedStoragePath,
@@ -104,6 +112,9 @@ export interface AdminCategoryRow extends DbCategory {
 export interface AdminHeroSlideRow extends DbHeroSlide {
   storage_path: string | null;
   preview_url?: string | null;
+  mobile_media_id?: string | null;
+  mobile_storage_path?: string | null;
+  mobile_preview_url?: string | null;
 }
 
 export interface AdminBannerRow extends DbBanner {
@@ -123,6 +134,7 @@ export interface AdminAllSettings {
   free_delivery_threshold: number;
   cod_enabled: boolean;
   upi_enabled: boolean;
+  hero_slide_interval_seconds: number;
 }
 
 export interface RegisteredMediaItem {
@@ -662,6 +674,18 @@ export function getPreviewStockOverride(productId: string): number | null {
   const store = getPreviewStore();
   const found = store.products.find((p) => p.id === productId);
   return found ? found.stock : null;
+}
+
+export function getPreviewHeroSlides(): AdminHeroSlideRow[] {
+  const store = getPreviewStore();
+  return [...store.heroSlides]
+    .filter((s) => s.is_active)
+    .sort((a, b) => a.sort_order - b.sort_order);
+}
+
+export function getPreviewHeroSlideIntervalSeconds(): number {
+  const store = getPreviewStore();
+  return normalizeHeroSlideIntervalSeconds(store.settings.hero_slide_interval_seconds);
 }
 
 export function findPreviewOrderByCodeAndPhone(
@@ -1748,6 +1772,9 @@ export async function adminGetAllSettings(token: string): Promise<AdminAllSettin
       free_delivery_threshold: Number(obj.free_delivery_threshold ?? 1999),
       cod_enabled: false,
       upi_enabled: Boolean(obj.upi_enabled ?? true),
+      hero_slide_interval_seconds: normalizeHeroSlideIntervalSeconds(
+        obj.hero_slide_interval_seconds,
+      ),
     };
   }
 
@@ -1760,6 +1787,9 @@ export async function adminGetAllSettings(token: string): Promise<AdminAllSettin
     upi_qr_storage_path: qrRec?.storage_path ?? store.settings.upi_qr_storage_path ?? null,
     upi_qr_preview_url: qrRec?.preview_url ?? store.settings.upi_qr_preview_url ?? null,
     cod_enabled: false,
+    hero_slide_interval_seconds: normalizeHeroSlideIntervalSeconds(
+      store.settings.hero_slide_interval_seconds,
+    ),
   };
 }
 
@@ -1769,7 +1799,12 @@ export async function adminUpdateSetting(
   value: unknown,
 ): Promise<void> {
   // Policy invariant: COD is permanently disabled
-  const safeVal = key === 'cod_enabled' ? false : value;
+  const safeVal =
+    key === 'cod_enabled'
+      ? false
+      : key === 'hero_slide_interval_seconds'
+        ? normalizeHeroSlideIntervalSeconds(value)
+        : value;
 
   if (isSupabaseConfigured && supabase) {
     const { error } = await supabase.rpc('admin_update_setting', {
@@ -1778,6 +1813,22 @@ export async function adminUpdateSetting(
       p_value: safeVal,
     });
     if (error) handleSupabaseRpcError(error);
+
+    // Mirror hero slide interval into public banners table so storefronts with an
+    // existing settings RLS allowlist still read the live interval without a DB migration.
+    if (key === 'hero_slide_interval_seconds') {
+      await supabase.rpc('admin_upsert_banner', {
+        p_token: token,
+        p_payload: {
+          key: HERO_CAROUSEL_BANNER_KEY,
+          title: 'Hero Carousel Timing',
+          subtitle: String(safeVal),
+          button_text: String(safeVal),
+          button_link: '/collections',
+          media_id: null,
+        },
+      });
+    }
     return;
   }
 
@@ -1838,10 +1889,12 @@ export async function adminListHeroSlides(token: string): Promise<AdminHeroSlide
     if (error) handleSupabaseRpcError(error);
     return (data ?? []).map((r) => {
       const m = Array.isArray(r.media) ? r.media[0] : r.media;
+      const subtitleStr = String(r.subtitle ?? '');
+      const mobileMeta = parseHeroMobileMeta(subtitleStr);
       return {
         id: String(r.id),
         title: String(r.title),
-        subtitle: String(r.subtitle ?? ''),
+        subtitle: subtitleStr,
         button_text: String(r.button_text ?? 'Shop the Collection'),
         button_link: String(r.button_link ?? '/collections'),
         media_id: (r.media_id as string | null) ?? null,
@@ -1849,12 +1902,26 @@ export async function adminListHeroSlides(token: string): Promise<AdminHeroSlide
         is_active: Boolean(r.is_active),
         created_at: String(r.created_at ?? ''),
         storage_path: (m as { storage_path?: string } | null)?.storage_path ?? null,
+        mobile_media_id: mobileMeta.mediaId,
+        mobile_storage_path: mobileMeta.storagePath,
       };
     });
   }
 
   const store = assertPreviewToken(token);
-  return [...store.heroSlides].sort((a, b) => a.sort_order - b.sort_order);
+  return [...store.heroSlides]
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((s) => {
+      const mobileMeta = parseHeroMobileMeta(s.subtitle);
+      const mobileId = s.mobile_media_id ?? mobileMeta.mediaId;
+      const mobileMediaRec = mobileId ? store.media.get(mobileId) : null;
+      return {
+        ...s,
+        mobile_media_id: mobileId,
+        mobile_storage_path: s.mobile_storage_path ?? mobileMeta.storagePath ?? mobileMediaRec?.storage_path ?? null,
+        mobile_preview_url: s.mobile_preview_url ?? mobileMediaRec?.preview_url ?? null,
+      };
+    });
 }
 
 export async function adminUpsertHeroSlide(
@@ -1866,46 +1933,76 @@ export async function adminUpsertHeroSlide(
     button_text: string;
     button_link: string;
     media_id: string | null;
+    mobile_media_id?: string | null;
+    mobile_storage_path?: string | null;
     sort_order: number;
     is_active: boolean;
   },
 ): Promise<DbHeroSlide> {
+  const encodedMobileSubtitle =
+    payload.mobile_media_id !== undefined || payload.mobile_storage_path !== undefined
+      ? encodeHeroMobileMeta({
+          mediaId: payload.mobile_media_id ?? null,
+          storagePath: payload.mobile_storage_path ?? null,
+        })
+      : (payload.subtitle ?? '').trim();
+
+  const normalizedPayload = {
+    id: payload.id ?? null,
+    title: resolveHeroSlideTitle(payload.title, payload.sort_order),
+    subtitle: encodedMobileSubtitle,
+    button_text: (payload.button_text ?? '').trim() || 'Shop the Collection',
+    button_link: sanitizeSlideNavigationLink(payload.button_link),
+    media_id: payload.media_id,
+    sort_order: payload.sort_order,
+    is_active: payload.is_active,
+  };
+
   if (isSupabaseConfigured && supabase) {
     const { data, error } = await supabase.rpc('admin_upsert_hero_slide', {
       p_token: token,
-      p_payload: payload,
+      p_payload: normalizedPayload,
     });
     if (error) handleSupabaseRpcError(error);
     return data as DbHeroSlide;
   }
 
   const store = assertPreviewToken(token);
-  const mediaRec = payload.media_id ? store.media.get(payload.media_id) : null;
-  if (payload.id) {
-    const idx = store.heroSlides.findIndex((s) => s.id === payload.id);
+  const mediaRec = normalizedPayload.media_id ? store.media.get(normalizedPayload.media_id) : null;
+  const mobileMediaRec = payload.mobile_media_id ? store.media.get(payload.mobile_media_id) : null;
+  const mobilePath = payload.mobile_storage_path ?? mobileMediaRec?.storage_path ?? null;
+
+  if (normalizedPayload.id) {
+    const idx = store.heroSlides.findIndex((s) => s.id === normalizedPayload.id);
     if (idx < 0) throw new Error('Hero slide not found');
     store.heroSlides[idx] = {
       ...store.heroSlides[idx],
-      ...payload,
-      id: payload.id,
-      storage_path: mediaRec?.storage_path ?? store.heroSlides[idx].storage_path,
-      preview_url: mediaRec?.preview_url ?? store.heroSlides[idx].preview_url,
+      ...normalizedPayload,
+      id: normalizedPayload.id,
+      storage_path: mediaRec?.storage_path ?? (normalizedPayload.media_id ? store.heroSlides[idx].storage_path : null),
+      preview_url: mediaRec?.preview_url ?? (normalizedPayload.media_id ? store.heroSlides[idx].preview_url : null),
+      mobile_media_id: payload.mobile_media_id ?? null,
+      mobile_storage_path: mobilePath,
+      mobile_preview_url: mobileMediaRec?.preview_url ?? (payload.mobile_media_id ? store.heroSlides[idx].mobile_preview_url : null),
     };
     return store.heroSlides[idx];
   }
 
   const created: AdminHeroSlideRow = {
     id: crypto.randomUUID ? crypto.randomUUID() : `slide-${Date.now()}`,
-    title: payload.title,
-    subtitle: payload.subtitle,
-    button_text: payload.button_text,
-    button_link: payload.button_link,
-    media_id: payload.media_id,
-    sort_order: payload.sort_order,
-    is_active: payload.is_active,
+    title: normalizedPayload.title,
+    subtitle: normalizedPayload.subtitle,
+    button_text: normalizedPayload.button_text,
+    button_link: normalizedPayload.button_link,
+    media_id: normalizedPayload.media_id,
+    sort_order: normalizedPayload.sort_order,
+    is_active: normalizedPayload.is_active,
     created_at: new Date().toISOString(),
     storage_path: mediaRec?.storage_path ?? null,
     preview_url: mediaRec?.preview_url ?? null,
+    mobile_media_id: payload.mobile_media_id ?? null,
+    mobile_storage_path: mobilePath,
+    mobile_preview_url: mobileMediaRec?.preview_url ?? null,
   };
   store.heroSlides.push(created);
   return created;
@@ -1930,23 +2027,25 @@ export async function adminListBanners(token: string): Promise<AdminBannerRow[]>
       .from('banners')
       .select('id, key, title, subtitle, button_text, button_link, media_id, updated_at, media:media_id(storage_path)');
     if (error) handleSupabaseRpcError(error);
-    return (data ?? []).map((r) => {
-      const m = Array.isArray(r.media) ? r.media[0] : r.media;
-      return {
-        id: String(r.id),
-        key: String(r.key),
-        title: String(r.title),
-        subtitle: String(r.subtitle ?? ''),
-        button_text: String(r.button_text ?? 'Explore'),
-        button_link: String(r.button_link ?? '/jewellery'),
-        media_id: (r.media_id as string | null) ?? null,
-        updated_at: String(r.updated_at ?? ''),
-        storage_path: (m as { storage_path?: string } | null)?.storage_path ?? null,
-      };
-    });
+    return (data ?? [])
+      .filter((r) => String(r.key) !== HERO_CAROUSEL_BANNER_KEY)
+      .map((r) => {
+        const m = Array.isArray(r.media) ? r.media[0] : r.media;
+        return {
+          id: String(r.id),
+          key: String(r.key),
+          title: String(r.title),
+          subtitle: String(r.subtitle ?? ''),
+          button_text: String(r.button_text ?? 'Explore'),
+          button_link: String(r.button_link ?? '/jewellery'),
+          media_id: (r.media_id as string | null) ?? null,
+          updated_at: String(r.updated_at ?? ''),
+          storage_path: (m as { storage_path?: string } | null)?.storage_path ?? null,
+        };
+      });
   }
   const store = assertPreviewToken(token);
-  return [...store.banners];
+  return store.banners.filter((b) => b.key !== HERO_CAROUSEL_BANNER_KEY);
 }
 
 export async function adminUpsertBanner(
@@ -2010,7 +2109,7 @@ export async function uploadWebpMediaPipeline(params: {
     let thumbUploadToken: string | null = null;
 
     try {
-      onProgress?.(40, 'Requesting signed upload URL…');
+      onProgress?.(40, 'Uploading…');
       if (!token || !token.trim()) {
         throw new UploadStageError({
           stage: 'edge-function',
@@ -2129,7 +2228,7 @@ export async function uploadWebpMediaPipeline(params: {
     // Stage (e): Upload main WebP blob directly to Storage via uploadToSignedUrl(path, token, blob)
     const tMainUpStart = performance.now();
     try {
-      onProgress?.(60, 'Uploading main WebP image…');
+      onProgress?.(60, 'Uploading…');
       const { error: mainUploadErr } = await supabase.storage
         .from(bucketName)
         .uploadToSignedUrl(mainStoragePath, mainUploadToken, mainBlob, {
@@ -2199,7 +2298,7 @@ export async function uploadWebpMediaPipeline(params: {
     const tThumbUpStart = performance.now();
     let uploadedThumbPath: string | null = null;
     try {
-      onProgress?.(78, 'Uploading 480px WebP thumbnail…');
+      onProgress?.(78, 'Uploading…');
       if (!thumbStoragePath || !thumbUploadToken) {
         throw new Error('Missing thumbnail signed upload path or token from admin-upload.');
       }
@@ -2273,7 +2372,7 @@ export async function uploadWebpMediaPipeline(params: {
     // Stage (g): Register uploaded media row in Postgres via admin_register_media RPC
     const tRegStart = performance.now();
     try {
-      onProgress?.(92, 'Registering photo in media library…');
+      onProgress?.(92, 'Finishing upload…');
       const { data: mediaId, error: regError, status: regStatus } = await supabase.rpc(
         'admin_register_media',
         {
@@ -2360,7 +2459,7 @@ export async function uploadWebpMediaPipeline(params: {
   const storagePath = `${folder}/${id}.webp`;
   const thumbPath = `thumbs/${id}.webp`;
 
-  onProgress?.(45, 'Requesting signed upload URL…');
+  onProgress?.(45, 'Uploading…');
   await new Promise((r) => setTimeout(r, 80));
   onStageResult?.({
     stage: 'edge-function',
@@ -2370,7 +2469,7 @@ export async function uploadWebpMediaPipeline(params: {
     detail: `Preview signed paths: ${storagePath} + ${thumbPath}`,
   });
 
-  onProgress?.(65, 'Uploading main WebP image…');
+  onProgress?.(65, 'Uploading…');
   await new Promise((r) => setTimeout(r, 80));
   onStageResult?.({
     stage: 'upload-main',
@@ -2380,7 +2479,7 @@ export async function uploadWebpMediaPipeline(params: {
     detail: `Stored ${storagePath} (${mainBlob.size} bytes)`,
   });
 
-  onProgress?.(82, 'Uploading 480px WebP thumbnail…');
+  onProgress?.(82, 'Uploading…');
   await new Promise((r) => setTimeout(r, 60));
   onStageResult?.({
     stage: 'upload-thumb',
@@ -2390,7 +2489,7 @@ export async function uploadWebpMediaPipeline(params: {
     detail: `Stored ${thumbPath} (${thumbBlob.size} bytes)`,
   });
 
-  onProgress?.(94, 'Registering photo in media library…');
+  onProgress?.(94, 'Finishing upload…');
   const previewUrl = URL.createObjectURL(mainBlob);
   store.media.set(id, {
     id,

@@ -49,6 +49,7 @@ interface ImageUploaderProps {
   multiple?: boolean;
   label?: string;
   helperText?: string;
+  preserveQuality?: boolean;
 }
 
 export function ImageUploader({
@@ -58,6 +59,7 @@ export function ImageUploader({
   multiple = true,
   label = 'Upload Photos',
   helperText = 'Supported formats: JPG, PNG, WebP, HEIC. Up to 10 MB each.',
+  preserveQuality = folder === 'hero',
 }: ImageUploaderProps) {
   const { token } = useAdminAuth();
   const { showToast } = useToast();
@@ -107,9 +109,10 @@ export function ImageUploader({
     });
 
     try {
-      // Stages (a) validation, (b) main WebP conversion, (c) 480px thumbnail WebP conversion
+      // Stages (a) validation, (b) main image preparation, (c) thumbnail preparation
       const converted = await prepareAndConvertImageStages({
         file,
+        preserveQuality,
         onProgress: (percent) => updateTask(taskId, { progress: percent, stage: 'Uploading...' }),
       });
 

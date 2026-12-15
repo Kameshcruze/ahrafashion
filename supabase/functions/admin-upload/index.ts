@@ -9,7 +9,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.4';
 
 const BUCKET_NAME = 'ahra-media';
-const MAX_FILE_BYTES = 2 * 1024 * 1024; // 2 MB max for converted WebP blobs
+const MAX_FILE_BYTES = 2 * 1024 * 1024; // 2 MB max for standard WebP images
+const MAX_HERO_FILE_BYTES = 10 * 1024 * 1024; // 10 MB max for high-quality uncompressed hero banners
 const ALLOWED_MIME_TYPE = 'image/webp';
 const ALLOWED_FOLDERS = new Set(['products', 'categories', 'hero', 'banners', 'settings']);
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -182,9 +183,13 @@ Deno.serve(async (req: Request) => {
         );
       }
 
-      if (!Number.isFinite(sizeBytes) || sizeBytes <= 0 || sizeBytes > MAX_FILE_BYTES) {
+      const maxAllowedBytes =
+        folder === 'hero' || folder === 'banners' ? MAX_HERO_FILE_BYTES : MAX_FILE_BYTES;
+      const maxAllowedLabel = folder === 'hero' || folder === 'banners' ? '10 MB' : '2 MB';
+
+      if (!Number.isFinite(sizeBytes) || sizeBytes <= 0 || sizeBytes > maxAllowedBytes) {
         return jsonResponse(
-          { error: `Converted WebP image must be between 1 byte and 2 MB (received ${sizeBytes} bytes).` },
+          { error: `Image must be between 1 byte and ${maxAllowedLabel} (received ${sizeBytes} bytes).` },
           400,
           corsHeaders,
         );
@@ -193,7 +198,7 @@ Deno.serve(async (req: Request) => {
       if (includeThumb && thumbSizeBytes !== null) {
         if (!Number.isFinite(thumbSizeBytes) || thumbSizeBytes <= 0 || thumbSizeBytes > MAX_FILE_BYTES) {
           return jsonResponse(
-            { error: `Converted WebP thumbnail must be between 1 byte and 2 MB (received ${thumbSizeBytes} bytes).` },
+            { error: `Thumbnail must be between 1 byte and 2 MB (received ${thumbSizeBytes} bytes).` },
             400,
             corsHeaders,
           );

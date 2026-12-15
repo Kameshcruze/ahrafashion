@@ -45,7 +45,7 @@ export function ProductGridSkeleton({ count = 4 }: { count?: number }) {
 export function BannerSkeleton() {
   return (
     <div role="status" aria-label="Loading banner" className="w-full">
-      <SkeletonBox className="w-full h-[360px] md:h-[480px] rounded-none" />
+      <SkeletonBox className="w-full h-[calc(100svh-101px)] lg:h-[calc(100svh-115px)] min-h-[280px] rounded-none" />
       <span className="sr-only">Loading banner…</span>
     </div>
   );

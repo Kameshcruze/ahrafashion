@@ -19,6 +19,7 @@ export interface StorefrontHeroSlide {
   buttonText: string;
   buttonLink: string;
   mediaPath: string | null;
+  mobileMediaPath?: string | null;
   sortOrder: number;
 }
 
@@ -39,6 +40,7 @@ export interface PublicStoreSettings {
   cod_enabled: boolean;
   free_delivery_enabled: boolean;
   free_delivery_threshold: number;
+  hero_slide_interval_seconds: number;
 }
 
 export const SEED_PUBLIC_SETTINGS: PublicStoreSettings = {
@@ -49,6 +51,7 @@ export const SEED_PUBLIC_SETTINGS: PublicStoreSettings = {
   cod_enabled: false,
   free_delivery_enabled: false,
   free_delivery_threshold: 1999,
+  hero_slide_interval_seconds: 3,
 };
 
 export const SEED_SHIPPING_ZONES: DbShippingZone[] = [
