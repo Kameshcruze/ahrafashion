@@ -7,6 +7,7 @@ interface StorageImageProps {
   className?: string;
   fallbackLabel?: string;
   fallbackTone?: 'cream' | 'plum' | 'emerald' | 'rose' | 'gold' | 'lavender';
+  fallbackShape?: 'rect' | 'circle';
   loading?: 'lazy' | 'eager';
 }
 
@@ -46,6 +47,7 @@ export function StorageImage({
   className = 'w-full h-full object-cover',
   fallbackLabel,
   fallbackTone,
+  fallbackShape = 'rect',
   loading = 'lazy',
 }: StorageImageProps) {
   const resolvedUrl = getImageUrl(storagePath);
@@ -84,7 +86,9 @@ export function StorageImage({
         {/* Delicate ornamental inner frame */}
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-3 rounded-[4px] border ${
+          className={`pointer-events-none absolute ${
+            fallbackShape === 'circle' ? 'inset-2.5 rounded-full' : 'inset-3 rounded-[4px]'
+          } border ${
             isDark ? 'border-white/25' : 'border-black/15'
           }`}
         />
