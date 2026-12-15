@@ -993,11 +993,12 @@ export function AdminSettingsPage() {
                   <ImageUploader
                     folder="hero"
                     preserveQuality
+                    previewAspect="landscape"
                     multiple={false}
                     value={slideImage}
                     onChange={setSlideImage}
                     label="Desktop & Tablet Banner Image *"
-                    helperText="Shown on desktop and tablet screens. High-resolution landscape image (up to 10 MB)."
+                    helperText="Shown on desktop and tablet screens. Recommended: 1920 × 1080 px landscape (up to 10 MB)."
                   />
                 </div>
 
@@ -1009,11 +1010,12 @@ export function AdminSettingsPage() {
                   <ImageUploader
                     folder="hero"
                     preserveQuality
+                    previewAspect="portrait"
                     multiple={false}
                     value={slideMobileImage}
                     onChange={setSlideMobileImage}
                     label="Mobile Banner Image"
-                    helperText="Shown on mobile screens. High-resolution portrait image (up to 10 MB). Uses the desktop image if left empty."
+                    helperText="Shown on mobile screens. Recommended: 1080 × 1920 px portrait (up to 10 MB). Uses the desktop image if left empty."
                   />
                 </div>
               </div>

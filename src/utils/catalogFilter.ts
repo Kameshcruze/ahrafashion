@@ -393,6 +393,40 @@ export function buildHomeCategoryTiles(
   ];
 }
 
+export const MAX_MOBILE_CATEGORIES_PER_VIEW = 4;
+export const MAX_DESKTOP_CATEGORIES_PER_VIEW = 6;
+
+export interface CategoryRowLayout {
+  totalCount: number;
+  mobileVisibleSlots: number;
+  desktopVisibleSlots: number;
+  mobileSwipeable: boolean;
+  desktopSwipeable: boolean;
+  mobilePageCount: number;
+  desktopPageCount: number;
+}
+
+/**
+ * Computes responsive single-row slot counts and swipeability for "Shop by Category":
+ * - Always single row (never wraps)
+ * - Max 4 visible per view on mobile/tablet (swipeable when > 4)
+ * - Max 6 visible per view on desktop (swipeable when > 6)
+ */
+export function computeCategoryRowLayout(count: number): CategoryRowLayout {
+  const totalCount = Math.max(0, Math.floor(Number.isFinite(count) ? count : 0));
+  const mobileVisibleSlots = Math.min(Math.max(totalCount, 1), MAX_MOBILE_CATEGORIES_PER_VIEW);
+  const desktopVisibleSlots = Math.min(Math.max(totalCount, 1), MAX_DESKTOP_CATEGORIES_PER_VIEW);
+  return {
+    totalCount,
+    mobileVisibleSlots,
+    desktopVisibleSlots,
+    mobileSwipeable: totalCount > MAX_MOBILE_CATEGORIES_PER_VIEW,
+    desktopSwipeable: totalCount > MAX_DESKTOP_CATEGORIES_PER_VIEW,
+    mobilePageCount: Math.max(1, Math.ceil(totalCount / MAX_MOBILE_CATEGORIES_PER_VIEW)),
+    desktopPageCount: Math.max(1, Math.ceil(totalCount / MAX_DESKTOP_CATEGORIES_PER_VIEW)),
+  };
+}
+
 export function buildHomeFeaturedTabs(categories: HomeCategoryInput[]): HomeFeaturedTab[] {
   const topCategories = categories
     .filter((c) => !c.parentId)

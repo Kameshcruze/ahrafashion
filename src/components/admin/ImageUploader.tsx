@@ -50,6 +50,7 @@ interface ImageUploaderProps {
   label?: string;
   helperText?: string;
   preserveQuality?: boolean;
+  previewAspect?: 'square' | 'landscape' | 'portrait';
 }
 
 export function ImageUploader({
@@ -60,6 +61,7 @@ export function ImageUploader({
   label = 'Upload Photos',
   helperText = 'Supported formats: JPG, PNG, WebP, HEIC. Up to 10 MB each.',
   preserveQuality = folder === 'hero',
+  previewAspect = 'square',
 }: ImageUploaderProps) {
   const { token } = useAdminAuth();
   const { showToast } = useToast();
@@ -421,12 +423,24 @@ export function ImageUploader({
       {value.length > 0 && (
         <div
           className={`grid gap-3 ${
-            multiple ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4' : 'grid-cols-1 max-w-[220px]'
+            multiple
+              ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4'
+              : previewAspect === 'landscape'
+                ? 'grid-cols-1 max-w-full'
+                : previewAspect === 'portrait'
+                  ? 'grid-cols-1 max-w-[170px]'
+                  : 'grid-cols-1 max-w-[220px]'
           }`}
         >
           {value.map((item, idx) => {
             const resolvedUrl = item.preview_url || getImageUrl(item.storage_path);
             const isRemoving = removingId === item.media_id;
+            const aspectClass =
+              previewAspect === 'landscape'
+                ? 'aspect-[16/9]'
+                : previewAspect === 'portrait'
+                  ? 'aspect-[9/16]'
+                  : 'aspect-square';
             return (
               <div
                 key={item.media_id}
@@ -442,7 +456,7 @@ export function ImageUploader({
                   item.is_main ? 'border-gold ring-1 ring-gold/40' : 'border-border'
                 } ${dragIndex === idx ? 'opacity-50' : ''}`}
               >
-                <div className="aspect-square bg-cream relative overflow-hidden">
+                <div className={`${aspectClass} bg-cream relative overflow-hidden`}>
                   {resolvedUrl ? (
                     <img
                       src={resolvedUrl}

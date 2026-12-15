@@ -5,6 +5,7 @@ import { TrustStrip } from '../components/layout/TrustStrip';
 import { InstagramBanner } from '../components/layout/InstagramBanner';
 import { SectionHeading } from '../components/ui/SectionHeading';
 import { StorageImage } from '../components/ui/StorageImage';
+import { CategoryCarouselRow } from '../components/home/CategoryCarouselRow';
 import { BannerSkeleton, ProductGridSkeleton } from '../components/ui/Skeleton';
 import { ProductCard } from '../components/storefront/ProductCard';
 import {
@@ -360,9 +361,9 @@ export function HomePage() {
         )
       )}
 
-      {/* 2. SHOP BY CATEGORY (Circular Gold-Rimmed Medallions) */}
+      {/* 2. SHOP BY CATEGORY (Single-Row Circular Gold-Rimmed Medallions) */}
       <section className="bg-[#FDFBFA] pt-[5px] pb-10 sm:pb-14 lg:pb-16">
-        <div className="max-w-[1120px] mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="max-w-[1280px] mx-auto px-3 sm:px-6 lg:px-8">
           {/* Gold Lotus Emblem + Burgundy Italic Heading */}
           <div className="text-center">
             <div className="flex justify-center mb-1.5 sm:mb-2" aria-hidden="true">
@@ -427,52 +428,7 @@ export function HomePage() {
             </div>
           </div>
 
-          {loading ? (
-            <div className="mt-7 sm:mt-10 lg:mt-11 flex flex-wrap justify-center gap-x-3 gap-y-6 sm:gap-x-7 md:gap-x-10 lg:gap-x-16">
-              {[0, 1, 2].map((i) => (
-                <div
-                  key={i}
-                  className="w-[calc((100%-1.5rem)/3)] max-w-[114px] sm:w-[calc((100%-3.5rem)/3)] sm:max-w-[200px] md:w-[calc((100%-5rem)/3)] md:max-w-[230px] lg:w-[calc((100%-8rem)/3)] lg:max-w-[260px] flex flex-col items-center"
-                >
-                  <div className="w-full aspect-square rounded-full p-[1.5px] sm:p-[2px] bg-gradient-to-br from-[#DEC07A] via-[#B48332] to-[#E5C983] shadow-[0_6px_22px_rgba(180,131,50,0.14)]">
-                    <div className="w-full h-full rounded-full p-[3px] sm:p-[5px] bg-white">
-                      <div className="w-full h-full rounded-full bg-surface-soft animate-pulse" />
-                    </div>
-                  </div>
-                  <div className="mt-3 sm:mt-4 h-4 sm:h-6 w-20 sm:w-28 bg-surface-soft rounded animate-pulse" />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="mt-7 sm:mt-10 lg:mt-11 flex flex-wrap justify-center gap-x-3 gap-y-6 sm:gap-x-7 md:gap-x-10 lg:gap-x-16">
-              {categoryTiles.map((tile) => (
-                <Link
-                  key={tile.key}
-                  to={tile.to}
-                  className="group w-[calc((100%-1.5rem)/3)] max-w-[114px] sm:w-[calc((100%-3.5rem)/3)] sm:max-w-[200px] md:w-[calc((100%-5rem)/3)] md:max-w-[230px] lg:w-[calc((100%-8rem)/3)] lg:max-w-[260px] flex flex-col items-center text-center focus-visible:outline-none"
-                >
-                  <div className="w-full aspect-square rounded-full p-[1.5px] sm:p-[2px] bg-gradient-to-br from-[#DEC07A] via-[#B48332] to-[#E5C983] shadow-[0_6px_24px_rgba(180,131,50,0.16)] group-hover:shadow-[0_10px_30px_rgba(180,131,50,0.28)] group-focus-visible:ring-2 group-focus-visible:ring-[#B48332] group-focus-visible:ring-offset-4 transition-shadow duration-200">
-                    <div className="w-full h-full rounded-full p-[3px] sm:p-[5px] md:p-[6px] bg-white">
-                      <div className="w-full h-full rounded-full overflow-hidden bg-[#F7F3EE]">
-                        <StorageImage
-                          storagePath={tile.storagePath}
-                          alt={tile.title}
-                          fallbackLabel={tile.title}
-                          fallbackTone={tile.tone}
-                          fallbackShape="circle"
-                          loading="lazy"
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  <h3 className="mt-2.5 sm:mt-4 lg:mt-5 font-serif text-[15px] sm:text-[22px] lg:text-[26px] font-medium text-[#4A0E1C] group-hover:text-[#7A1F2B] tracking-[0.01em] leading-snug transition-colors">
-                    {tile.title}
-                  </h3>
-                </Link>
-              ))}
-            </div>
-          )}
+          <CategoryCarouselRow tiles={categoryTiles} loading={loading} />
         </div>
       </section>
 

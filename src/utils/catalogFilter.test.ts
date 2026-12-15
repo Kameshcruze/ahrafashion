@@ -4,6 +4,7 @@ import {
   buildHomeCategoryTiles,
   buildHomeFeaturedTabs,
   buildJewelleryDropdownItems,
+  computeCategoryRowLayout,
   computeSubcategoryCounts,
   filterAndSortProducts,
   getDiscountPercentage,
@@ -399,4 +400,45 @@ test('filterAndSortProducts includes items below ₹499 and above ₹4,999 by de
   const counts = computeSubcategoryCounts(catalog, 'all');
   assert.equal(counts.necklace, 2);
   assert.equal(counts.earrings, 1);
+});
+
+test('computeCategoryRowLayout caps single-row views at 4 on mobile/tablet and 6 on desktop before swiping', () => {
+  // 3 items: fits in 1 view on both mobile and desktop
+  const three = computeCategoryRowLayout(3);
+  assert.equal(three.mobileVisibleSlots, 3);
+  assert.equal(three.desktopVisibleSlots, 3);
+  assert.equal(three.mobileSwipeable, false);
+  assert.equal(three.desktopSwipeable, false);
+
+  // 4 items: fits in 1 row on both mobile (max 4) and desktop (max 6)
+  const four = computeCategoryRowLayout(4);
+  assert.equal(four.mobileVisibleSlots, 4);
+  assert.equal(four.desktopVisibleSlots, 4);
+  assert.equal(four.mobileSwipeable, false);
+  assert.equal(four.desktopSwipeable, false);
+
+  // 5 items: swipeable on mobile (> 4), fits in single row on desktop (<= 6)
+  const five = computeCategoryRowLayout(5);
+  assert.equal(five.mobileVisibleSlots, 4);
+  assert.equal(five.desktopVisibleSlots, 5);
+  assert.equal(five.mobileSwipeable, true);
+  assert.equal(five.desktopSwipeable, false);
+  assert.equal(five.mobilePageCount, 2);
+  assert.equal(five.desktopPageCount, 1);
+
+  // 6 items: swipeable on mobile (> 4), max 6 fits on desktop (<= 6)
+  const six = computeCategoryRowLayout(6);
+  assert.equal(six.mobileVisibleSlots, 4);
+  assert.equal(six.desktopVisibleSlots, 6);
+  assert.equal(six.mobileSwipeable, true);
+  assert.equal(six.desktopSwipeable, false);
+
+  // 7 items: swipeable on both mobile (> 4) and desktop (> 6)
+  const seven = computeCategoryRowLayout(7);
+  assert.equal(seven.mobileVisibleSlots, 4);
+  assert.equal(seven.desktopVisibleSlots, 6);
+  assert.equal(seven.mobileSwipeable, true);
+  assert.equal(seven.desktopSwipeable, true);
+  assert.equal(seven.mobilePageCount, 2);
+  assert.equal(seven.desktopPageCount, 2);
 });
