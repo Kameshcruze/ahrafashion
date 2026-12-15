@@ -12,6 +12,8 @@ import { COLOR_SWATCH_MAP, type StorefrontCategory } from '../data/seedCatalog';
 import {
   computeSubcategoryCounts,
   filterAndSortProducts,
+  getDisplayPrice,
+  getListingSidebarCategories,
   paginateItems,
   type SortOption,
   type StorefrontProduct,
@@ -26,8 +28,8 @@ interface ListingPageProps {
 }
 
 const COLOR_OPTIONS = Object.keys(COLOR_SWATCH_MAP);
-const MIN_PRICE = 499;
-const MAX_PRICE = 4999;
+const MIN_PRICE = 0;
+const DEFAULT_MAX_PRICE = 4999;
 const PAGE_SIZE = 6;
 
 export function ListingPage({ mode }: ListingPageProps) {
@@ -43,25 +45,31 @@ export function ListingPage({ mode }: ListingPageProps) {
   const [selectedSubcategories, setSelectedSubcategories] = useState<string[]>([]);
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
-  const [maxPrice, setMaxPrice] = useState<number>(MAX_PRICE);
+  const [maxPriceFilter, setMaxPriceFilter] = useState<number | null>(null);
   const [sortBy, setSortBy] = useState<SortOption>('newest');
   const [currentPage, setCurrentPage] = useState(1);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
-  // Sync subcategory URL param into selectedSubcategories filter
+  // Sync subcategory URL param and reset stale filters when navigating between listing routes
   useEffect(() => {
     if (subcategory) {
-      setSelectedSubcategories([subcategory.toLowerCase()]);
+      setSelectedSubcategories([subcategory.trim().toLowerCase()]);
     } else {
       setSelectedSubcategories([]);
     }
+    setSelectedSizes([]);
+    setSelectedColors([]);
+    setMaxPriceFilter(null);
     setCurrentPage(1);
   }, [subcategory, mode, categorySlug]);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
-    Promise.all([fetchProducts(), fetchCategories()])
+    Promise.all([
+      fetchProducts().catch(() => [] as StorefrontProduct[]),
+      fetchCategories().catch(() => [] as StorefrontCategory[]),
+    ])
       .then(([loadedProducts, loadedCategories]) => {
         if (!active) return;
         setProducts(loadedProducts);
@@ -76,19 +84,20 @@ export function ListingPage({ mode }: ListingPageProps) {
     };
   }, []);
 
-  const hasJewelleryParentCategory = useMemo(
-    () => categories.some((c) => !c.parentId && c.slug.toLowerCase() === 'jewellery'),
-    [categories],
-  );
+  const catalogMaxPrice = useMemo(() => {
+    const highest = products.reduce((max, p) => Math.max(max, getDisplayPrice(p)), 0);
+    return Math.max(DEFAULT_MAX_PRICE, Math.ceil(highest / 100) * 100);
+  }, [products]);
+
+  const effectiveMaxPrice =
+    maxPriceFilter === null ? catalogMaxPrice : Math.min(maxPriceFilter, catalogMaxPrice);
+  const isPriceFilterActive =
+    maxPriceFilter !== null && effectiveMaxPrice < catalogMaxPrice;
 
   const parentCategory: string =
-    mode === 'jewellery'
-      ? categories.length > 0 && !hasJewelleryParentCategory
-        ? 'all'
-        : 'jewellery'
-      : mode === 'category' && categorySlug
-        ? categorySlug.toLowerCase()
-        : 'all';
+    mode === 'category' && categorySlug
+      ? categorySlug.trim().toLowerCase()
+      : 'all';
 
   const availableSizeOptions = useMemo(() => {
     const seen = new Set<string>();
@@ -104,35 +113,48 @@ export function ListingPage({ mode }: ListingPageProps) {
 
   const activeCategoryRecord = useMemo(() => {
     if (parentCategory === 'all') return null;
+    const normalized = parentCategory.trim().toLowerCase();
     return (
-      categories.find(
-        (c) => !c.parentId && c.slug.toLowerCase() === parentCategory.toLowerCase(),
-      ) ?? null
+      categories.find((c) => !c.parentId && c.slug.trim().toLowerCase() === normalized) ??
+      categories.find((c) => c.slug.trim().toLowerCase() === normalized) ??
+      null
     );
   }, [categories, parentCategory]);
 
-  const sidebarSubcategories = useMemo(() => {
-    return categories.filter((c) => {
-      if (!c.parentId) return false;
-      if (parentCategory === 'all') return true;
-      return c.parentSlug?.toLowerCase() === parentCategory.toLowerCase();
-    });
-  }, [categories, parentCategory]);
+  const selectedSubcategoryIds = useMemo(() => {
+    if (selectedSubcategories.length === 0) return [];
+    const slugSet = new Set(selectedSubcategories.map((s) => s.trim().toLowerCase()));
+    return categories
+      .filter((c) => slugSet.has(c.slug.trim().toLowerCase()))
+      .map((c) => c.id);
+  }, [categories, selectedSubcategories]);
+
+  const sidebarSubcategories = useMemo(
+    () =>
+      getListingSidebarCategories(
+        categories,
+        parentCategory,
+        activeCategoryRecord?.id ?? null,
+      ),
+    [categories, parentCategory, activeCategoryRecord],
+  );
 
   const subcategoryCounts = useMemo(
-    () => computeSubcategoryCounts(products, parentCategory),
-    [products, parentCategory],
+    () => computeSubcategoryCounts(products, parentCategory, activeCategoryRecord?.id ?? null),
+    [products, parentCategory, activeCategoryRecord],
   );
 
   const filteredProducts = useMemo(
     () =>
       filterAndSortProducts(products, {
         parentCategory,
+        parentCategoryId: activeCategoryRecord?.id ?? null,
         selectedSubcategories,
+        selectedSubcategoryIds,
         selectedSizes,
         selectedColors,
         minPrice: MIN_PRICE,
-        maxPrice,
+        maxPrice: isPriceFilterActive ? effectiveMaxPrice : Infinity,
         onlyNewArrivals: mode === 'new-arrivals',
         onlyBestSellers: mode === 'best-sellers',
         searchQuery,
@@ -141,10 +163,13 @@ export function ListingPage({ mode }: ListingPageProps) {
     [
       products,
       parentCategory,
+      activeCategoryRecord,
       selectedSubcategories,
+      selectedSubcategoryIds,
       selectedSizes,
       selectedColors,
-      maxPrice,
+      isPriceFilterActive,
+      effectiveMaxPrice,
       mode,
       searchQuery,
       sortBy,
@@ -165,14 +190,14 @@ export function ListingPage({ mode }: ListingPageProps) {
     selectedSubcategories.length > 0 ||
     selectedSizes.length > 0 ||
     selectedColors.length > 0 ||
-    maxPrice < MAX_PRICE ||
+    isPriceFilterActive ||
     Boolean(searchQuery);
 
   const clearAllFilters = () => {
     setSelectedSubcategories([]);
     setSelectedSizes([]);
     setSelectedColors([]);
-    setMaxPrice(MAX_PRICE);
+    setMaxPriceFilter(null);
     setCurrentPage(1);
     if (searchQuery) {
       setSearchParams({});
@@ -221,39 +246,42 @@ export function ListingPage({ mode }: ListingPageProps) {
       </div>
 
       {/* Category Checkboxes with Counts */}
-      <div>
-        <h3 className="text-xs font-bold uppercase tracking-[0.1em] text-espresso mb-3">
-          Category
-        </h3>
-        <ul className="space-y-2.5">
-          {sidebarSubcategories.map((sub) => {
-            const count = subcategoryCounts[sub.slug.toLowerCase()] ?? 0;
-            const checked = selectedSubcategories.includes(sub.slug.toLowerCase());
-            return (
-              <li key={sub.id}>
-                <label className="flex items-center justify-between gap-2 text-sm text-espresso/90 cursor-pointer hover:text-primary">
-                  <span className="flex items-center gap-2.5">
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() =>
-                        toggleItem(
-                          selectedSubcategories,
-                          sub.slug.toLowerCase(),
-                          setSelectedSubcategories,
-                        )
-                      }
-                      className="w-4 h-4 rounded-[3px] border-border accent-primary"
-                    />
-                    <span>{sub.name}</span>
-                  </span>
-                  <span className="text-xs text-muted tabular-nums">({count})</span>
-                </label>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+      {sidebarSubcategories.length > 0 && (
+        <div>
+          <h3 className="text-xs font-bold uppercase tracking-[0.1em] text-espresso mb-3">
+            Category
+          </h3>
+          <ul className="space-y-2.5">
+            {sidebarSubcategories.map((sub) => {
+              const slugKey = sub.slug.trim().toLowerCase();
+              const count = subcategoryCounts[slugKey] ?? 0;
+              const checked = selectedSubcategories.includes(slugKey);
+              return (
+                <li key={sub.id}>
+                  <label className="flex items-center justify-between gap-2 text-sm text-espresso/90 cursor-pointer hover:text-primary">
+                    <span className="flex items-center gap-2.5">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() =>
+                          toggleItem(
+                            selectedSubcategories,
+                            slugKey,
+                            setSelectedSubcategories,
+                          )
+                        }
+                        className="w-4 h-4 rounded-[3px] border-border accent-primary"
+                      />
+                      <span>{sub.name}</span>
+                    </span>
+                    <span className="text-xs text-muted tabular-nums">({count})</span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
       {/* Size Chips (shown only when catalog products define sizes) */}
       {availableSizeOptions.length > 0 && (
@@ -284,14 +312,14 @@ export function ListingPage({ mode }: ListingPageProps) {
         </div>
       )}
 
-      {/* Price Range Slider (₹499 - ₹4,999) */}
-      <div className="pt-4 border-t border-border">
+      {/* Price Range Slider */}
+      <div className={sidebarSubcategories.length > 0 || availableSizeOptions.length > 0 ? 'pt-4 border-t border-border' : ''}>
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-xs font-bold uppercase tracking-[0.1em] text-espresso">
             Price Range
           </h3>
           <span className="text-xs font-bold text-price tabular-nums">
-            {formatINR(MIN_PRICE)} – {formatINR(maxPrice)}
+            {formatINR(MIN_PRICE)} – {formatINR(effectiveMaxPrice)}
           </span>
         </div>
         <label htmlFor="price-range-slider" className="sr-only">
@@ -301,18 +329,19 @@ export function ListingPage({ mode }: ListingPageProps) {
           id="price-range-slider"
           type="range"
           min={MIN_PRICE}
-          max={MAX_PRICE}
-          step={100}
-          value={maxPrice}
+          max={catalogMaxPrice}
+          step={50}
+          value={effectiveMaxPrice}
           onChange={(e) => {
-            setMaxPrice(Number(e.target.value));
+            const next = Number(e.target.value);
+            setMaxPriceFilter(next >= catalogMaxPrice ? null : next);
             setCurrentPage(1);
           }}
           className="w-full accent-gold-dark cursor-pointer"
         />
         <div className="mt-1.5 flex justify-between text-[11px] text-muted tabular-nums">
           <span>{formatINR(MIN_PRICE)}</span>
-          <span>{formatINR(MAX_PRICE)}</span>
+          <span>{formatINR(catalogMaxPrice)}</span>
         </div>
       </div>
 
@@ -493,13 +522,13 @@ export function ListingPage({ mode }: ListingPageProps) {
                     <X className="w-3 h-3" aria-hidden="true" />
                   </button>
                 ))}
-                {maxPrice < MAX_PRICE && (
+                {isPriceFilterActive && (
                   <button
                     type="button"
-                    onClick={() => setMaxPrice(MAX_PRICE)}
+                    onClick={() => setMaxPriceFilter(null)}
                     className="inline-flex items-center gap-1 px-2.5 py-1 bg-card border border-border rounded-[4px] text-espresso hover:border-gold"
                   >
-                    <span>Up to {formatINR(maxPrice)}</span>
+                    <span>Up to {formatINR(effectiveMaxPrice)}</span>
                     <X className="w-3 h-3" aria-hidden="true" />
                   </button>
                 )}

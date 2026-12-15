@@ -38,7 +38,9 @@ export interface StorefrontProduct {
 
 export interface ProductFilterCriteria {
   parentCategory?: string;
+  parentCategoryId?: string | null;
   selectedSubcategories?: string[];
+  selectedSubcategoryIds?: string[];
   selectedSizes?: string[];
   selectedColors?: string[];
   minPrice?: number;
@@ -66,13 +68,31 @@ export function getDiscountPercentage(
   return Math.round(((price - salePrice) / price) * 100);
 }
 
+function matchesCategoryTarget(
+  product: StorefrontProduct,
+  normalizedSlug: string,
+  categoryId?: string | null,
+): boolean {
+  const catSlug = product.categorySlug.trim().toLowerCase();
+  const subSlug = product.subcategorySlug.trim().toLowerCase();
+  if (catSlug === normalizedSlug || subSlug === normalizedSlug) {
+    return true;
+  }
+  if (categoryId) {
+    return product.categoryId === categoryId || product.subcategoryId === categoryId;
+  }
+  return false;
+}
+
 export function filterAndSortProducts(
   products: StorefrontProduct[],
   criteria: ProductFilterCriteria,
 ): StorefrontProduct[] {
   const {
     parentCategory = 'all',
+    parentCategoryId = null,
     selectedSubcategories = [],
+    selectedSubcategoryIds = [],
     selectedSizes = [],
     selectedColors = [],
     minPrice = 0,
@@ -83,8 +103,12 @@ export function filterAndSortProducts(
     sortBy = 'newest',
   } = criteria;
 
+  const normalizedParent = parentCategory.trim().toLowerCase() || 'all';
   const normalizedQuery = searchQuery.trim().toLowerCase();
-  const normalizedSubs = new Set(selectedSubcategories.map((s) => s.toLowerCase()));
+  const normalizedSubs = new Set(
+    selectedSubcategories.map((s) => s.trim().toLowerCase()).filter(Boolean),
+  );
+  const normalizedSubIds = new Set(selectedSubcategoryIds.filter(Boolean));
   const normalizedSizes = new Set(selectedSizes.map((s) => s.toUpperCase()));
   const normalizedColors = new Set(selectedColors.map((c) => c.toLowerCase()));
 
@@ -92,8 +116,8 @@ export function filterAndSortProducts(
     if (!product.isActive) return false;
 
     if (
-      parentCategory !== 'all' &&
-      product.categorySlug.toLowerCase() !== parentCategory.toLowerCase()
+      normalizedParent !== 'all' &&
+      !matchesCategoryTarget(product, normalizedParent, parentCategoryId)
     ) {
       return false;
     }
@@ -106,8 +130,17 @@ export function filterAndSortProducts(
       return false;
     }
 
-    if (normalizedSubs.size > 0 && !normalizedSubs.has(product.subcategorySlug.toLowerCase())) {
-      return false;
+    if (normalizedSubs.size > 0 || normalizedSubIds.size > 0) {
+      const catSlug = product.categorySlug.trim().toLowerCase();
+      const subSlug = product.subcategorySlug.trim().toLowerCase();
+      const matchesSlug = normalizedSubs.has(subSlug) || normalizedSubs.has(catSlug);
+      const matchesId =
+        normalizedSubIds.size > 0 &&
+        (normalizedSubIds.has(product.categoryId) ||
+          (product.subcategoryId !== null && normalizedSubIds.has(product.subcategoryId)));
+      if (!matchesSlug && !matchesId) {
+        return false;
+      }
     }
 
     if (normalizedSizes.size > 0) {
@@ -195,16 +228,57 @@ export function paginateItems<T>(
 export function computeSubcategoryCounts(
   products: StorefrontProduct[],
   parentCategory: string = 'all',
+  parentCategoryId: string | null = null,
 ): Record<string, number> {
   const counts: Record<string, number> = {};
-  const normalizedParent = parentCategory.toLowerCase();
+  const normalizedParent = parentCategory.trim().toLowerCase() || 'all';
   for (const product of products) {
     if (!product.isActive) continue;
-    if (normalizedParent !== 'all' && product.categorySlug.toLowerCase() !== normalizedParent) continue;
-    const key = product.subcategorySlug.toLowerCase();
-    counts[key] = (counts[key] ?? 0) + 1;
+    if (
+      normalizedParent !== 'all' &&
+      !matchesCategoryTarget(product, normalizedParent, parentCategoryId)
+    ) {
+      continue;
+    }
+    const subKey = product.subcategorySlug.trim().toLowerCase();
+    const catKey = product.categorySlug.trim().toLowerCase();
+    if (subKey) {
+      counts[subKey] = (counts[subKey] ?? 0) + 1;
+    }
+    if (normalizedParent === 'all' && catKey && catKey !== subKey) {
+      counts[catKey] = (counts[catKey] ?? 0) + 1;
+    }
   }
   return counts;
+}
+
+export function getListingSidebarCategories<
+  T extends { id: string; slug: string; parentId: string | null; parentSlug?: string | null },
+>(categories: T[], parentCategory: string = 'all', activeCategoryId: string | null = null): T[] {
+  const normalizedParent = parentCategory.trim().toLowerCase() || 'all';
+  if (normalizedParent !== 'all') {
+    return categories.filter((c) => {
+      if (!c.parentId) return false;
+      return (
+        c.parentSlug?.trim().toLowerCase() === normalizedParent ||
+        (activeCategoryId !== null && c.parentId === activeCategoryId)
+      );
+    });
+  }
+
+  const parentIdsWithChildren = new Set<string>();
+  for (const c of categories) {
+    if (c.parentId) parentIdsWithChildren.add(c.parentId);
+  }
+
+  return categories.filter((c) => {
+    const slug = c.slug.trim().toLowerCase();
+    if (slug === 'dresses' || c.parentSlug?.trim().toLowerCase() === 'dresses') {
+      return false;
+    }
+    if (c.parentId) return true;
+    return !parentIdsWithChildren.has(c.id);
+  });
 }
 
 export interface HomeCategoryInput {

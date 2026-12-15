@@ -8,6 +8,7 @@ import {
   filterAndSortProducts,
   getDiscountPercentage,
   getDisplayPrice,
+  getListingSidebarCategories,
   paginateItems,
   selectFeaturedTabProducts,
   type StorefrontProduct,
@@ -289,5 +290,113 @@ test('buildHomeCategoryTiles falls back to real product/category images instead 
   assert.equal(tiles[2].storagePath, 'products/live-necklace-2.webp');
 });
 
+test('filterAndSortProducts includes items below ₹499 and above ₹4,999 by default and matches top-level or subcategory necklace routes', () => {
+  const catalog: StorefrontProduct[] = [
+    {
+      ...sampleProducts[2],
+      id: 'n-low',
+      name: 'Butterfly Pearl Necklace',
+      slug: 'butterfly-pearl-necklace',
+      categoryId: 'cat-necklace',
+      categorySlug: 'necklace',
+      categoryName: 'Necklace',
+      subcategoryId: null,
+      subcategorySlug: 'necklace',
+      subcategoryName: 'Necklace',
+      price: 299,
+      salePrice: null,
+    },
+    {
+      ...sampleProducts[2],
+      id: 'n-sub',
+      name: 'Kundan Choker Necklace',
+      slug: 'kundan-choker-necklace',
+      categoryId: 'cat-jewellery',
+      categorySlug: 'jewellery',
+      categoryName: 'Jewellery',
+      subcategoryId: 'sub-necklace',
+      subcategorySlug: 'necklace',
+      subcategoryName: 'Necklace',
+      price: 5999,
+      salePrice: null,
+    },
+    {
+      ...sampleProducts[2],
+      id: 'n-id-only',
+      name: 'Unjoined Category Necklace',
+      slug: 'unjoined-category-necklace',
+      categoryId: 'cat-necklace',
+      categorySlug: 'uncategorized',
+      categoryName: 'Collection',
+      subcategoryId: null,
+      subcategorySlug: 'uncategorized',
+      subcategoryName: 'Collection',
+      price: 450,
+      salePrice: null,
+    },
+    {
+      ...sampleProducts[2],
+      id: 'e-1',
+      name: 'Stud Earrings',
+      slug: 'stud-earrings',
+      categoryId: 'cat-earrings',
+      categorySlug: 'earrings',
+      categoryName: 'Earrings',
+      subcategoryId: null,
+      subcategorySlug: 'earrings',
+      subcategoryName: 'Earrings',
+      price: 199,
+      salePrice: null,
+    },
+  ];
 
+  // Collections default (minPrice 0, maxPrice Infinity) returns all 4 items including <499 and >4999
+  const collections = filterAndSortProducts(catalog, {
+    parentCategory: 'all',
+    minPrice: 0,
+    maxPrice: Infinity,
+  });
+  assert.equal(collections.length, 4);
 
+  // /category/necklace matches top-level categorySlug, subcategorySlug, and parentCategoryId fallback
+  const categoryNecklace = filterAndSortProducts(catalog, {
+    parentCategory: 'necklace',
+    parentCategoryId: 'cat-necklace',
+    minPrice: 0,
+    maxPrice: Infinity,
+  });
+  assert.deepEqual(
+    categoryNecklace.map((p) => p.id).sort(),
+    ['n-id-only', 'n-low', 'n-sub'],
+  );
+
+  // /jewellery/necklace (parentCategory 'all', selectedSubcategories ['necklace']) matches all 3 too
+  const jewelleryNecklace = filterAndSortProducts(catalog, {
+    parentCategory: 'all',
+    selectedSubcategories: ['necklace'],
+    selectedSubcategoryIds: ['cat-necklace', 'sub-necklace'],
+    minPrice: 0,
+    maxPrice: Infinity,
+  });
+  assert.deepEqual(
+    jewelleryNecklace.map((p) => p.id).sort(),
+    ['n-id-only', 'n-low', 'n-sub'],
+  );
+
+  // Sidebar categories on Collections include childless top-level categories like Necklace
+  const sidebar = getListingSidebarCategories(
+    [
+      { id: 'cat-necklace', name: 'Necklace', slug: 'necklace', parentId: null, parentSlug: null },
+      { id: 'cat-earrings', name: 'Earrings', slug: 'earrings', parentId: null, parentSlug: null },
+    ],
+    'all',
+  );
+  assert.deepEqual(
+    sidebar.map((c) => c.slug),
+    ['necklace', 'earrings'],
+  );
+
+  const counts = computeSubcategoryCounts(catalog, 'all');
+  assert.equal(counts.necklace, 2);
+  assert.equal(counts.earrings, 1);
+});
