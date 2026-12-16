@@ -361,72 +361,10 @@ export function HomePage() {
         )
       )}
 
-      {/* 2. SHOP BY CATEGORY (Single-Row Circular Gold-Rimmed Medallions) */}
-      <section className="bg-[#FDFBFA] pt-[5px] pb-10 sm:pb-14 lg:pb-16">
+      {/* 2. SHOP BY CATEGORY (Single-Row Circular Medallions) */}
+      <section className="bg-white pt-[10px] pb-[5px]">
         <div className="max-w-[1280px] mx-auto px-3 sm:px-6 lg:px-8">
-          {/* Gold Lotus Emblem + Burgundy Italic Heading */}
-          <div className="text-center">
-            <div className="flex justify-center mb-1.5 sm:mb-2" aria-hidden="true">
-              <svg
-                viewBox="0 0 48 28"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                className="w-8 h-5 sm:w-10 sm:h-6 text-[#B6862C]"
-              >
-                {/* Center petal */}
-                <path
-                  d="M24 3C21.5 8.5 21 15.5 24 22.5C27 15.5 26.5 8.5 24 3Z"
-                  stroke="currentColor"
-                  strokeWidth="1.25"
-                  strokeLinejoin="round"
-                />
-                {/* Inner left & right petals */}
-                <path
-                  d="M24 22.5C19 19.5 16 13.5 15.5 7.5C19.5 9.5 22.5 15 24 22.5Z"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M24 22.5C29 19.5 32 13.5 32.5 7.5C28.5 9.5 25.5 15 24 22.5Z"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                  strokeLinejoin="round"
-                />
-                {/* Outer left & right petals */}
-                <path
-                  d="M24 23C17.5 22.5 11.5 18.5 9 13C14 13.5 19.5 17 24 23Z"
-                  stroke="currentColor"
-                  strokeWidth="1.15"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M24 23C30.5 22.5 36.5 18.5 39 13C34 13.5 28.5 17 24 23Z"
-                  stroke="currentColor"
-                  strokeWidth="1.15"
-                  strokeLinejoin="round"
-                />
-                {/* Delicate petal veins */}
-                <path d="M24 8.5V21" stroke="currentColor" strokeWidth="0.9" strokeLinecap="round" />
-                <path d="M18.2 12.2L22.6 20.6" stroke="currentColor" strokeWidth="0.85" strokeLinecap="round" />
-                <path d="M29.8 12.2L25.4 20.6" stroke="currentColor" strokeWidth="0.85" strokeLinecap="round" />
-              </svg>
-            </div>
-
-            <div className="flex items-center justify-center gap-3 sm:gap-5 md:gap-7">
-              <span
-                aria-hidden="true"
-                className="h-px w-10 sm:w-20 md:w-28 bg-gradient-to-l from-[#6E2A38]/85 via-[#6E2A38]/40 to-transparent"
-              />
-              <h2 className="font-serif italic text-[24px] sm:text-[32px] lg:text-[38px] font-medium text-[#4A0E1C] tracking-[0.02em] leading-tight whitespace-nowrap">
-                Shop by Category
-              </h2>
-              <span
-                aria-hidden="true"
-                className="h-px w-10 sm:w-20 md:w-28 bg-gradient-to-r from-[#6E2A38]/85 via-[#6E2A38]/40 to-transparent"
-              />
-            </div>
-          </div>
+          <SectionHeading title="Shop by Category" italic />
 
           <CategoryCarouselRow tiles={categoryTiles} loading={loading} />
         </div>

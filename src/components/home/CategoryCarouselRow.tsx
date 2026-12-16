@@ -145,14 +145,14 @@ export function CategoryCarouselRow({ tiles, loading }: CategoryCarouselRowProps
 
   if (loading) {
     return (
-      <div className="mt-7 sm:mt-10 lg:mt-11 flex flex-nowrap justify-center gap-3 sm:gap-5 lg:gap-12 overflow-hidden">
+      <div className="mt-[23px] sm:mt-[35px] lg:mt-[39px] flex flex-nowrap justify-center gap-3 sm:gap-5 lg:gap-12 overflow-hidden">
         {[0, 1, 2].map((i) => (
           <div
             key={i}
             className="shrink-0 w-[calc((100%-1.5rem)/3)] max-w-[114px] sm:w-[calc((100%-2.5rem)/3)] sm:max-w-[190px] md:max-w-[220px] lg:w-[calc((100%-6rem)/3)] lg:max-w-[250px] flex flex-col items-center"
           >
-            <div className="w-full aspect-square rounded-full p-[1.5px] sm:p-[2px] bg-gradient-to-br from-[#DEC07A] via-[#B48332] to-[#E5C983] shadow-[0_6px_22px_rgba(180,131,50,0.14)]">
-              <div className="w-full h-full rounded-full p-[3px] sm:p-[5px] bg-white">
+            <div className="relative w-full aspect-square shrink-0 rounded-full bg-[#0D0D0D] shadow-[0_6px_22px_rgba(0,0,0,0.10)]">
+              <div className="absolute inset-[1.5px] sm:inset-[2px] rounded-full p-[3px] sm:p-[5px] bg-white">
                 <div className="w-full h-full rounded-full bg-surface-soft animate-pulse" />
               </div>
             </div>
@@ -193,15 +193,15 @@ export function CategoryCarouselRow({ tiles, loading }: CategoryCarouselRowProps
 
   const labelClass =
     count <= 3
-      ? 'mt-2.5 sm:mt-4 lg:mt-5 font-serif text-[15px] sm:text-[22px] lg:text-[26px]'
+      ? 'mt-2.5 sm:mt-4 lg:mt-5 font-serif text-[14px] sm:text-[22px] lg:text-[26px]'
       : count === 4
-        ? 'mt-2 sm:mt-3.5 lg:mt-4 font-serif text-[13px] sm:text-[18px] lg:text-[22px]'
-        : 'mt-2 sm:mt-3.5 lg:mt-4 font-serif text-[13px] sm:text-[17px] lg:text-[19px]';
+        ? 'mt-2 sm:mt-3.5 lg:mt-4 font-serif text-[11.5px] sm:text-[18px] lg:text-[22px]'
+        : 'mt-2 sm:mt-3.5 lg:mt-4 font-serif text-[11.5px] sm:text-[17px] lg:text-[19px]';
 
   const isOverflowing = canScrollLeft || canScrollRight;
 
   return (
-    <div className="relative mt-7 sm:mt-10 lg:mt-11 group/catrow">
+    <div className="relative mt-[23px] sm:mt-[35px] lg:mt-[39px] group/catrow">
       {/* Swipeable single-row category track */}
       <div
         ref={trackRef}
@@ -227,9 +227,9 @@ export function CategoryCarouselRow({ tiles, loading }: CategoryCarouselRowProps
             draggable={false}
             className={`group shrink-0 snap-start ${mobileWidthClass} ${desktopWidthClass} flex flex-col items-center text-center focus-visible:outline-none`}
           >
-            <div className="relative w-full aspect-square shrink-0 rounded-full bg-gradient-to-br from-[#DEC07A] via-[#B48332] to-[#E5C983] shadow-[0_6px_24px_rgba(180,131,50,0.16)] group-hover:shadow-[0_10px_30px_rgba(180,131,50,0.28)] group-focus-visible:ring-2 group-focus-visible:ring-[#B48332] group-focus-visible:ring-offset-4 transition-shadow duration-200">
+            <div className="relative w-full aspect-square shrink-0 rounded-full bg-[#0D0D0D] shadow-[0_6px_22px_rgba(0,0,0,0.10)] group-hover:shadow-[0_10px_28px_rgba(0,0,0,0.18)] group-focus-visible:ring-2 group-focus-visible:ring-[#0D0D0D] group-focus-visible:ring-offset-4 transition-shadow duration-200">
               <div className="absolute inset-[1.5px] sm:inset-[2px] rounded-full p-[3px] sm:p-[5px] md:p-[6px] bg-white">
-                <div className="w-full h-full rounded-full overflow-hidden bg-[#F7F3EE]">
+                <div className="w-full h-full rounded-full overflow-hidden bg-surface-soft">
                   <StorageImage
                     storagePath={tile.storagePath}
                     alt={tile.title}
@@ -243,7 +243,7 @@ export function CategoryCarouselRow({ tiles, loading }: CategoryCarouselRowProps
               </div>
             </div>
             <h3
-              className={`${labelClass} font-medium text-[#4A0E1C] group-hover:text-[#7A1F2B] tracking-[0.01em] leading-snug transition-colors px-0.5`}
+              className={`${labelClass} font-medium text-[#0D0D0D] group-hover:text-[#333333] tracking-[0.01em] leading-[1.2] sm:leading-snug [text-wrap:wrap] line-clamp-2 transition-colors`}
             >
               {tile.title}
             </h3>
@@ -259,7 +259,7 @@ export function CategoryCarouselRow({ tiles, loading }: CategoryCarouselRowProps
             onClick={() => scrollByPage(-1)}
             disabled={!canScrollLeft}
             aria-label="Previous categories"
-            className={`hidden sm:inline-flex absolute -left-2 lg:-left-4 top-[42%] -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/95 border border-[#DEC07A]/70 text-[#4A0E1C] shadow-[0_4px_14px_rgba(74,14,28,0.12)] items-center justify-center transition-all duration-200 hover:bg-white hover:border-[#B48332] ${
+            className={`hidden sm:inline-flex absolute -left-2 lg:-left-4 top-[42%] -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/95 border border-[#0D0D0D]/25 text-[#0D0D0D] shadow-[0_4px_14px_rgba(0,0,0,0.10)] items-center justify-center transition-all duration-200 hover:bg-white hover:border-[#0D0D0D] ${
               canScrollLeft ? 'opacity-100' : 'opacity-0 pointer-events-none'
             }`}
           >
@@ -270,7 +270,7 @@ export function CategoryCarouselRow({ tiles, loading }: CategoryCarouselRowProps
             onClick={() => scrollByPage(1)}
             disabled={!canScrollRight}
             aria-label="Next categories"
-            className={`hidden sm:inline-flex absolute -right-2 lg:-right-4 top-[42%] -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/95 border border-[#DEC07A]/70 text-[#4A0E1C] shadow-[0_4px_14px_rgba(74,14,28,0.12)] items-center justify-center transition-all duration-200 hover:bg-white hover:border-[#B48332] ${
+            className={`hidden sm:inline-flex absolute -right-2 lg:-right-4 top-[42%] -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/95 border border-[#0D0D0D]/25 text-[#0D0D0D] shadow-[0_4px_14px_rgba(0,0,0,0.10)] items-center justify-center transition-all duration-200 hover:bg-white hover:border-[#0D0D0D] ${
               canScrollRight ? 'opacity-100' : 'opacity-0 pointer-events-none'
             }`}
           >
@@ -296,13 +296,13 @@ export function CategoryCarouselRow({ tiles, loading }: CategoryCarouselRowProps
                 aria-selected={isActive}
                 aria-label={`View category page ${idx + 1}`}
                 onClick={() => scrollToPage(idx)}
-                className="p-1 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A0E1C]/60"
+                className="p-1 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D0D0D]/60"
               >
                 <span
                   className={`block h-1.5 rounded-full transition-all duration-200 ${
                     isActive
-                      ? 'w-5 bg-[#4A0E1C]'
-                      : 'w-1.5 bg-[#4A0E1C]/25 hover:bg-[#4A0E1C]/50'
+                      ? 'w-5 bg-[#0D0D0D]'
+                      : 'w-1.5 bg-[#0D0D0D]/25 hover:bg-[#0D0D0D]/50'
                   }`}
                 />
               </button>
