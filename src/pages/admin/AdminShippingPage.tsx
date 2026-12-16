@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Ban,
   Edit3,
@@ -15,19 +16,26 @@ import { useToast } from '../../context/ToastContext';
 import {
   adminDeleteShippingZone,
   adminGetAllSettings,
+  adminListCategories,
   adminListShippingZones,
   adminUpdateSetting,
+  adminUpsertCategory,
   adminUpsertShippingZone,
+  type AdminCategoryRow,
 } from '../../lib/adminApi';
 import type { DbShippingZone } from '../../types/database';
 import { formatINR } from '../../utils/cart';
+import { normalizeDeliveryCharge } from '../../utils/checkout';
 import { ConfirmDeleteModal } from '../../components/admin/ConfirmDeleteModal';
 
 export function AdminShippingPage() {
   const { token } = useAdminAuth();
   const { showToast } = useToast();
 
-  const [tab, setTab] = useState<'zones' | 'rules' | 'cod'>('zones');
+  const [tab, setTab] = useState<'categories' | 'zones' | 'rules' | 'cod'>('categories');
+  const [categories, setCategories] = useState<AdminCategoryRow[]>([]);
+  const [categoryCharges, setCategoryCharges] = useState<Record<string, string>>({});
+  const [savingCategoryId, setSavingCategoryId] = useState<string | null>(null);
   const [zones, setZones] = useState<DbShippingZone[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -53,10 +61,17 @@ export function AdminShippingPage() {
     if (!token) return;
     setLoading(true);
     try {
-      const [zoneList, settings] = await Promise.all([
+      const [categoryList, zoneList, settings] = await Promise.all([
+        adminListCategories(token),
         adminListShippingZones(token),
         adminGetAllSettings(token),
       ]);
+      setCategories(categoryList);
+      const draftCharges: Record<string, string> = {};
+      for (const cat of categoryList) {
+        draftCharges[cat.id] = String(normalizeDeliveryCharge(cat.delivery_charge));
+      }
+      setCategoryCharges(draftCharges);
       setZones(zoneList);
       setFreeDeliveryEnabled(Boolean(settings.free_delivery_enabled));
       setFreeDeliveryThreshold(String(settings.free_delivery_threshold ?? 1999));
@@ -192,6 +207,46 @@ export function AdminShippingPage() {
     }
   };
 
+  const handleSaveCategoryCharge = async (cat: AdminCategoryRow) => {
+    if (!token) return;
+    const normalized = normalizeDeliveryCharge(categoryCharges[cat.id]);
+    setSavingCategoryId(cat.id);
+    try {
+      await adminUpsertCategory(token, {
+        id: cat.id,
+        name: cat.name,
+        slug: cat.slug,
+        parent_id: cat.parent_id,
+        media_id: cat.media_id,
+        sort_order: cat.sort_order,
+        delivery_charge: normalized,
+        is_active: cat.is_active,
+      });
+      setCategories((prev) =>
+        prev.map((row) =>
+          row.id === cat.id ? { ...row, delivery_charge: normalized } : row,
+        ),
+      );
+      setCategoryCharges((prev) => ({ ...prev, [cat.id]: String(normalized) }));
+      showToast({
+        type: 'success',
+        title: 'Category delivery fee updated',
+        description:
+          normalized <= 0
+            ? `${cat.name}: Free (₹0 / item)`
+            : `${cat.name}: ${formatINR(normalized)} / item`,
+      });
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'Save failed',
+        description: err instanceof Error ? err.message : 'Unable to update delivery charge.',
+      });
+    } finally {
+      setSavingCategoryId(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -199,13 +254,14 @@ export function AdminShippingPage() {
           Delivery &amp; Shipping
         </h1>
         <p className="text-xs sm:text-sm text-muted">
-          Configure Tamil Nadu free delivery, other Indian state charges, free-delivery thresholds, and UPI-only enforcement.
+          Set per-product delivery charges for each category (applied × quantity at checkout) and manage UPI payment settings.
         </p>
       </div>
 
       {/* Tabs */}
       <div className="flex flex-wrap items-center gap-2 border-b border-border">
         {[
+          { key: 'categories', label: 'Category Delivery Fees' },
           { key: 'zones', label: 'Shipping Zones' },
           { key: 'rules', label: 'Delivery Rules' },
           { key: 'cod', label: 'COD / UPI Settings' },
@@ -213,7 +269,7 @@ export function AdminShippingPage() {
           <button
             key={t.key}
             type="button"
-            onClick={() => setTab(t.key as 'zones' | 'rules' | 'cod')}
+            onClick={() => setTab(t.key as 'categories' | 'zones' | 'rules' | 'cod')}
             className={`px-4 py-2.5 text-xs font-bold uppercase tracking-[0.08em] border-b-2 transition-colors ${
               tab === t.key
                 ? 'border-gold-dark text-espresso'
@@ -224,6 +280,98 @@ export function AdminShippingPage() {
           </button>
         ))}
       </div>
+
+      {tab === 'categories' && (
+        <div className="bg-card border border-border rounded-[6px] shadow-[var(--shadow-card)] overflow-hidden">
+          <div className="p-5 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="font-serif text-xl font-semibold text-espresso">
+                Per-Category Delivery Charges
+              </h2>
+              <p className="text-xs text-muted mt-0.5">
+                Checkout delivery charges are calculated as Category Fee × Item Quantity (for example, ₹10 × 10 necklaces = ₹100).
+              </p>
+            </div>
+            <Link
+              to="/admin/categories"
+              className="px-4 py-2 border border-gold text-espresso rounded-[4px] text-xs font-bold hover:bg-beige transition-colors whitespace-nowrap w-fit"
+            >
+              Manage / Add Categories
+            </Link>
+          </div>
+
+          {loading ? (
+            <div className="p-8 space-y-3">
+              {[1, 2, 3].map((n) => (
+                <div key={n} className="h-12 bg-cream/80 rounded-[4px] animate-pulse" />
+              ))}
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-beige border-b border-border text-[11px] uppercase tracking-wider text-muted">
+                    <th className="py-3 px-4 font-bold">Category</th>
+                    <th className="py-3 px-3 font-bold">Level</th>
+                    <th className="py-3 px-3 font-bold">Delivery Charge per Item (₹)</th>
+                    <th className="py-3 px-4 font-bold text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/60">
+                  {categories.map((cat) => {
+                    const parent = categories.find((p) => p.id === cat.parent_id);
+                    const draftVal = categoryCharges[cat.id] ?? String(normalizeDeliveryCharge(cat.delivery_charge));
+                    const isSaving = savingCategoryId === cat.id;
+                    return (
+                      <tr key={cat.id} className="hover:bg-surface-soft">
+                        <td className="py-3 px-4 font-bold text-espresso">{cat.name}</td>
+                        <td className="py-3 px-3 text-muted">
+                          {parent ? `Subcategory of ${parent.name}` : 'Top Level'}
+                        </td>
+                        <td className="py-3 px-3">
+                          <div className="inline-flex items-center gap-2">
+                            <span className="text-muted font-bold">₹</span>
+                            <input
+                              type="number"
+                              min={0}
+                              step="1"
+                              aria-label={`Delivery charge per item for ${cat.name}`}
+                              value={draftVal}
+                              onChange={(e) =>
+                                setCategoryCharges((prev) => ({
+                                  ...prev,
+                                  [cat.id]: e.target.value,
+                                }))
+                              }
+                              className="w-28 h-9 px-2.5 bg-cream/70 border border-border rounded-[4px] text-sm tabular-nums text-espresso focus:border-gold"
+                            />
+                            <span className="text-[11px] text-muted">/ item</span>
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          <button
+                            type="button"
+                            disabled={isSaving}
+                            onClick={() => handleSaveCategoryCharge(cat)}
+                            className="px-3.5 h-9 bg-primary text-cream rounded-[4px] text-xs font-bold hover:bg-chocolate disabled:opacity-60 inline-flex items-center gap-1.5"
+                          >
+                            {isSaving ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Save className="w-3.5 h-3.5" />
+                            )}
+                            <span>Save</span>
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
 
       {tab === 'zones' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

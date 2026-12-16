@@ -219,6 +219,210 @@ export function computeZoneShipping(params: {
   };
 }
 
+export const CATEGORY_DELIVERY_BANNER_KEY = 'category_delivery_charges';
+
+export interface CategoryDeliveryInput {
+  id: string;
+  name: string;
+  slug: string;
+  parentId?: string | null;
+  deliveryCharge?: number | null;
+}
+
+export interface ProductCategoryRef {
+  id: string;
+  categoryId: string;
+  categorySlug?: string;
+  subcategoryId?: string | null;
+  subcategorySlug?: string | null;
+}
+
+export interface CartDeliveryItemInput {
+  productId: string;
+  quantity: number;
+  category?: string;
+  categoryId?: string;
+  subcategoryId?: string | null;
+}
+
+export interface CategoryDeliveryBreakdownItem {
+  categoryId: string;
+  categoryName: string;
+  unitCharge: number;
+  quantity: number;
+  lineTotal: number;
+}
+
+export interface CategoryDeliveryQuote {
+  totalCharge: number;
+  isFree: boolean;
+  totalBillableUnits: number;
+  breakdown: CategoryDeliveryBreakdownItem[];
+}
+
+export function normalizeDeliveryCharge(value: unknown): number {
+  if (value === null || value === undefined || value === '') return 0;
+  const num =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string'
+        ? Number(value.trim())
+        : Number.NaN;
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  return Math.round(num * 100) / 100;
+}
+
+export function parseCategoryDeliveryMap(rawSubtitle: string | null | undefined): Record<string, number> {
+  const trimmed = (rawSubtitle ?? '').trim();
+  if (!trimmed) return {};
+  try {
+    const parsed = JSON.parse(trimmed) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return {};
+    }
+    const out: Record<string, number> = {};
+    for (const [key, val] of Object.entries(parsed as Record<string, unknown>)) {
+      if (key.trim()) {
+        out[key.trim()] = normalizeDeliveryCharge(val);
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function encodeCategoryDeliveryMap(map: Record<string, number>): string {
+  const clean: Record<string, number> = {};
+  for (const [key, val] of Object.entries(map)) {
+    const k = key.trim();
+    if (!k) continue;
+    clean[k] = normalizeDeliveryCharge(val);
+  }
+  return JSON.stringify(clean);
+}
+
+/**
+ * Resolves the per-product delivery fee from the product's subcategory or parent category.
+ * If a subcategory has an explicit charge > 0, that rate applies; otherwise falls back to
+ * the parent category's delivery charge (or slug match if IDs are unavailable).
+ */
+export function resolveProductDeliveryCharge(params: {
+  categoryId?: string | null;
+  subcategoryId?: string | null;
+  categorySlug?: string | null;
+  categories: CategoryDeliveryInput[];
+}): { categoryId: string; categoryName: string; unitCharge: number } {
+  const { categoryId, subcategoryId, categorySlug, categories } = params;
+
+  const byId = new Map<string, CategoryDeliveryInput>();
+  const bySlug = new Map<string, CategoryDeliveryInput>();
+  for (const cat of categories) {
+    byId.set(cat.id, cat);
+    if (cat.slug) {
+      bySlug.set(cat.slug.trim().toLowerCase(), cat);
+    }
+  }
+
+  const subCat = subcategoryId ? byId.get(subcategoryId) : undefined;
+  const parentCat =
+    (categoryId ? byId.get(categoryId) : undefined) ??
+    (categorySlug ? bySlug.get(categorySlug.trim().toLowerCase()) : undefined);
+
+  if (subCat) {
+    const subCharge = normalizeDeliveryCharge(subCat.deliveryCharge);
+    if (subCharge > 0) {
+      return {
+        categoryId: subCat.id,
+        categoryName: subCat.name,
+        unitCharge: subCharge,
+      };
+    }
+  }
+
+  if (parentCat) {
+    return {
+      categoryId: parentCat.id,
+      categoryName: parentCat.name,
+      unitCharge: normalizeDeliveryCharge(parentCat.deliveryCharge),
+    };
+  }
+
+  if (subCat) {
+    return {
+      categoryId: subCat.id,
+      categoryName: subCat.name,
+      unitCharge: normalizeDeliveryCharge(subCat.deliveryCharge),
+    };
+  }
+
+  return {
+    categoryId: categoryId || categorySlug || 'general',
+    categoryName: categorySlug || 'Standard',
+    unitCharge: 0,
+  };
+}
+
+/**
+ * Computes total checkout delivery charges by summing (unit category delivery fee × quantity)
+ * across every item in the cart.
+ */
+export function computeCategoryDeliveryShipping(params: {
+  items: CartDeliveryItemInput[];
+  categories: CategoryDeliveryInput[];
+  products?: ProductCategoryRef[];
+}): CategoryDeliveryQuote {
+  const productById = new Map<string, ProductCategoryRef>();
+  for (const prod of params.products ?? []) {
+    productById.set(prod.id, prod);
+  }
+
+  const breakdownMap = new Map<string, CategoryDeliveryBreakdownItem>();
+  let totalCharge = 0;
+  let totalBillableUnits = 0;
+
+  for (const item of params.items) {
+    const qty = Math.max(0, Math.floor(Number(item.quantity) || 0));
+    if (qty <= 0) continue;
+
+    const prod = productById.get(item.productId);
+    const resolved = resolveProductDeliveryCharge({
+      categoryId: prod?.categoryId ?? item.categoryId ?? null,
+      subcategoryId: prod?.subcategoryId ?? item.subcategoryId ?? null,
+      categorySlug: prod?.categorySlug ?? item.category ?? null,
+      categories: params.categories,
+    });
+
+    if (resolved.unitCharge <= 0) continue;
+
+    const lineTotal = Math.round(resolved.unitCharge * qty * 100) / 100;
+    totalCharge = Math.round((totalCharge + lineTotal) * 100) / 100;
+    totalBillableUnits += qty;
+
+    const bucketKey = `${resolved.categoryId}::${resolved.unitCharge}`;
+    const existing = breakdownMap.get(bucketKey);
+    if (existing) {
+      existing.quantity += qty;
+      existing.lineTotal = Math.round((existing.lineTotal + lineTotal) * 100) / 100;
+    } else {
+      breakdownMap.set(bucketKey, {
+        categoryId: resolved.categoryId,
+        categoryName: resolved.categoryName,
+        unitCharge: resolved.unitCharge,
+        quantity: qty,
+        lineTotal,
+      });
+    }
+  }
+
+  return {
+    totalCharge,
+    isFree: totalCharge <= 0,
+    totalBillableUnits,
+    breakdown: Array.from(breakdownMap.values()),
+  };
+}
+
 /**
  * Formats a WhatsApp number for https://wa.me/<number>.
  * Always falls back to 919585262522 if unset or placeholder.

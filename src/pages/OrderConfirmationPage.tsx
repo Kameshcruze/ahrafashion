@@ -187,7 +187,7 @@ export function OrderConfirmationPage() {
                       </div>
                     )}
                     <div className="flex justify-between">
-                      <span className="text-muted">Shipping ({confirmation.customer.state})</span>
+                      <span className="text-muted">Delivery Charges</span>
                       <span
                         className={`font-bold tabular-nums ${
                           confirmation.order.shipping <= 0 ? 'text-success' : 'text-price'
@@ -227,8 +227,8 @@ export function OrderConfirmationPage() {
                   <p className="text-sm font-bold text-espresso">Delivery</p>
                   <ul className="mt-1 space-y-1 text-xs text-muted list-disc pl-4">
                     <li>All over India delivery available.</li>
-                    <li>Free delivery within Tamil Nadu.</li>
-                    <li>Other states have extra shipping charges calculated at checkout.</li>
+                    <li>Delivery charges are calculated per item based on product category at checkout.</li>
+                    <li>Orders are dispatched within 1–2 business days after UPI confirmation.</li>
                   </ul>
                 </div>
               </div>

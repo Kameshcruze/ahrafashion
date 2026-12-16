@@ -23,12 +23,20 @@ import {
   type StorefrontHeroSlide,
 } from '../data/seedCatalog';
 import { normalizeIndianPhone } from './adminUploadValidation';
-import { computeZoneShipping, formatWhatsAppPhone } from '../utils/checkout';
+import {
+  CATEGORY_DELIVERY_BANNER_KEY,
+  computeCategoryDeliveryShipping,
+  formatWhatsAppPhone,
+  normalizeDeliveryCharge,
+  parseCategoryDeliveryMap,
+} from '../utils/checkout';
 import { getEffectivePrice } from '../utils/cart';
 import {
   findPreviewOrderByCodeAndPhone,
+  getPreviewCategories,
   getPreviewHeroSlideIntervalSeconds,
   getPreviewHeroSlides,
+  getPreviewProducts,
   getPreviewStockOverride,
   recordPreviewCustomerOrder,
 } from './adminApi';
@@ -124,18 +132,42 @@ export async function fetchJewelleryBanner(): Promise<StorefrontBanner> {
 
 export async function fetchCategories(): Promise<StorefrontCategory[]> {
   if (!isSupabaseConfigured || !supabase) {
-    return SEED_CATEGORIES;
+    const previewCats = getPreviewCategories().filter((c) => c.is_active);
+    if (previewCats.length === 0) return SEED_CATEGORIES;
+    const byId = new Map<string, { slug: string }>();
+    for (const c of previewCats) {
+      byId.set(c.id, { slug: c.slug });
+    }
+    return previewCats.map((c) => ({
+      id: c.id,
+      name: c.name,
+      slug: c.slug,
+      parentId: c.parent_id,
+      parentSlug: c.parent_id ? (byId.get(c.parent_id)?.slug.toLowerCase() ?? null) : null,
+      mediaPath: c.preview_url || c.storage_path || null,
+      sortOrder: c.sort_order,
+      deliveryCharge: normalizeDeliveryCharge(c.delivery_charge),
+    }));
   }
 
-  const { data, error } = await supabase
-    .from('categories')
-    .select('id, name, slug, parent_id, sort_order, media:media_id(storage_path)')
-    .eq('is_active', true)
-    .order('sort_order', { ascending: true });
+  const [{ data, error }, { data: chargeBanner }] = await Promise.all([
+    supabase
+      .from('categories')
+      .select('*, media:media_id(storage_path)')
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true }),
+    supabase
+      .from('banners')
+      .select('subtitle')
+      .eq('key', CATEGORY_DELIVERY_BANNER_KEY)
+      .maybeSingle(),
+  ]);
 
   if (error || !data || data.length === 0) {
     return SEED_CATEGORIES;
   }
+
+  const chargeMap = parseCategoryDeliveryMap(chargeBanner?.subtitle as string | null | undefined);
 
   const byId = new Map<string, { slug: string }>();
   for (const row of data) {
@@ -144,27 +176,78 @@ export async function fetchCategories(): Promise<StorefrontCategory[]> {
 
   return data.map((row) => {
     const media = unwrapOne<{ storage_path: string }>(row.media as RawRelation<{ storage_path: string }>);
+    const id = row.id as string;
     const parentId = (row.parent_id as string | null) ?? null;
     const parentSlugRaw = parentId ? byId.get(parentId)?.slug : null;
     const parentSlug = parentSlugRaw ? parentSlugRaw.toLowerCase() : null;
+    const rawDbCharge = (row as Record<string, unknown>).delivery_charge;
+    const deliveryCharge = id in chargeMap ? chargeMap[id] : normalizeDeliveryCharge(rawDbCharge);
 
     return {
-      id: row.id as string,
+      id,
       name: row.name as string,
       slug: row.slug as string,
       parentId,
       parentSlug,
       mediaPath: media?.storage_path ?? null,
       sortOrder: Number(row.sort_order ?? 0),
+      deliveryCharge,
     };
   });
 }
 
 export async function fetchProducts(): Promise<StorefrontProduct[]> {
   if (!isSupabaseConfigured || !supabase) {
-    return SEED_PRODUCTS.map((p) => {
+    const previewCats = getPreviewCategories();
+    const catById = new Map(previewCats.map((c) => [c.id, c]));
+    const previewProds = getPreviewProducts().filter((p) => p.is_active);
+    if (previewProds.length === 0) {
+      return SEED_PRODUCTS.map((p) => {
+        const liveStock = getPreviewStockOverride(p.id);
+        return liveStock !== null ? { ...p, stock: liveStock } : p;
+      });
+    }
+    return previewProds.map((p) => {
+      const cat = catById.get(p.category_id);
+      const sub = p.subcategory_id ? catById.get(p.subcategory_id) : undefined;
+      const catSlug = cat?.slug?.trim().toLowerCase() || 'uncategorized';
+      const sizes = Array.isArray(p.sizes) ? p.sizes : [];
       const liveStock = getPreviewStockOverride(p.id);
-      return liveStock !== null ? { ...p, stock: liveStock } : p;
+      return {
+        id: p.id,
+        name: p.name,
+        slug: p.slug,
+        sku: p.sku,
+        categoryId: p.category_id,
+        categorySlug: catSlug,
+        categoryName: p.category_name ?? cat?.name ?? 'Collection',
+        subcategoryId: p.subcategory_id ?? null,
+        subcategorySlug: sub?.slug?.trim().toLowerCase() || catSlug,
+        subcategoryName: p.subcategory_name ?? sub?.name ?? cat?.name ?? 'Collection',
+        description: p.description,
+        price: p.price,
+        discountType: p.discount_type,
+        discountValue: p.discount_value,
+        salePrice: p.sale_price,
+        stock: liveStock !== null ? liveStock : p.stock,
+        lowStockAlert: p.low_stock_alert,
+        hasSizes: sizes.length > 0,
+        sizes,
+        colors: Array.isArray(p.colors) ? p.colors : [],
+        isActive: p.is_active,
+        isFeatured: p.is_featured,
+        isNewArrival: p.is_new_arrival,
+        isBestSeller: p.is_best_seller,
+        createdAt: p.created_at,
+        images: p.images.map((im) => ({
+          id: im.id,
+          mediaId: im.media_id,
+          storagePath: im.preview_url || im.storage_path,
+          thumbPath: im.thumb_path,
+          position: im.position,
+          isMain: im.is_main,
+        })),
+      };
     });
   }
 
@@ -395,6 +478,9 @@ export async function placeCustomerOrder(
     throw new Error('Order must contain at least one item.');
   }
 
+  const previewProducts = getPreviewProducts();
+  const previewCategories = getPreviewCategories();
+
   // Aggregate quantities per product to check stock accurately across sizes
   const qtyByProduct = new Map<string, number>();
   for (const item of sanitizedPayload.items) {
@@ -403,14 +489,14 @@ export async function placeCustomerOrder(
 
   let subtotal = 0;
   for (const [productId, totalQty] of qtyByProduct.entries()) {
-    const product = SEED_PRODUCTS.find((p) => p.id === productId && p.isActive);
+    const product = previewProducts.find((p) => p.id === productId && p.is_active);
     if (!product) {
       throw new Error('One or more products in your cart are no longer available.');
     }
     if (product.stock < totalQty) {
       throw new Error(`Insufficient stock for "${product.name}". Available: ${product.stock}.`);
     }
-    const unitPrice = getEffectivePrice(product.price, product.salePrice);
+    const unitPrice = getEffectivePrice(product.price, product.sale_price);
     subtotal += unitPrice * totalQty;
   }
 
@@ -423,22 +509,33 @@ export async function placeCustomerOrder(
     discount = couponCheck.discount;
   }
 
-  const shippingQuote = computeZoneShipping({
-    state: sanitizedPayload.state,
-    shippingZones: SEED_SHIPPING_ZONES,
-    netSubtotal: Math.max(0, subtotal - discount),
-    freeDeliveryEnabled: SEED_PUBLIC_SETTINGS.free_delivery_enabled,
-    freeDeliveryThreshold: SEED_PUBLIC_SETTINGS.free_delivery_threshold,
+  const deliveryQuote = computeCategoryDeliveryShipping({
+    items: sanitizedPayload.items.map((item) => ({
+      productId: item.product_id,
+      quantity: item.qty,
+    })),
+    categories: previewCategories.map((c) => ({
+      id: c.id,
+      name: c.name,
+      slug: c.slug,
+      parentId: c.parent_id,
+      deliveryCharge: c.delivery_charge ?? 0,
+    })),
+    products: previewProducts.map((p) => ({
+      id: p.id,
+      categoryId: p.category_id,
+      subcategoryId: p.subcategory_id,
+    })),
   });
 
-  const shipping = shippingQuote?.charge ?? 100;
+  const shipping = deliveryQuote.totalCharge;
   const total = Math.max(0, subtotal - discount) + shipping;
   const orderCode = `AHRA${Math.floor(100000 + Math.random() * 900000)}`;
   const orderId = crypto.randomUUID ? crypto.randomUUID() : `preview-${Date.now()}`;
 
   // Sync newly placed preview order into shared admin + Track Order preview store
   const orderItems = sanitizedPayload.items.map((item, idx) => {
-    const product = SEED_PRODUCTS.find((p) => p.id === item.product_id)!;
+    const product = previewProducts.find((p) => p.id === item.product_id)!;
     return {
       id: `${orderId}-item-${idx + 1}`,
       order_id: orderId,
@@ -447,8 +544,8 @@ export async function placeCustomerOrder(
       sku_snapshot: product.sku,
       size: item.size ?? null,
       qty: item.qty,
-      unit_price: getEffectivePrice(product.price, product.salePrice),
-      image_path_snapshot: product.images[0]?.storagePath ?? null,
+      unit_price: getEffectivePrice(product.price, product.sale_price),
+      image_path_snapshot: product.images[0]?.storage_path ?? null,
     };
   });
 

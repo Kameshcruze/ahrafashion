@@ -63,9 +63,12 @@ CREATE TABLE IF NOT EXISTS public.categories (
   parent_id uuid REFERENCES public.categories(id) ON DELETE SET NULL,
   media_id uuid REFERENCES public.media(id) ON DELETE SET NULL,
   sort_order int NOT NULL DEFAULT 0,
+  delivery_charge numeric(10, 2) NOT NULL DEFAULT 0 CHECK (delivery_charge >= 0),
   is_active boolean NOT NULL DEFAULT true,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE public.categories
+  ADD COLUMN IF NOT EXISTS delivery_charge numeric(10, 2) NOT NULL DEFAULT 0 CHECK (delivery_charge >= 0);
 CREATE INDEX IF NOT EXISTS idx_categories_parent ON public.categories(parent_id);
 CREATE INDEX IF NOT EXISTS idx_categories_active_sort ON public.categories(is_active, sort_order);
 
@@ -671,9 +674,10 @@ DECLARE
   v_shipping numeric(10, 2) := 0;
   v_total numeric(10, 2) := 0;
   v_coupon_result jsonb;
-  v_free_enabled boolean := false;
-  v_free_threshold numeric(10, 2) := 0;
-  v_zone_charge numeric(10, 2);
+  v_charge_map jsonb := '{}'::jsonb;
+  v_cat_charge numeric(10, 2) := 0;
+  v_sub_charge numeric(10, 2) := 0;
+  v_unit_delivery numeric(10, 2) := 0;
 
   v_order_code text;
   v_order_id uuid;
@@ -704,7 +708,19 @@ BEGIN
     RAISE EXCEPTION 'Order must contain at least one item.' USING ERRCODE = '22023';
   END IF;
 
-  -- Pass 1: Validate every item, enforce aggregated stock across sizes, and recalculate subtotal from DB
+  -- Load mirrored category delivery charges JSON map if present
+  BEGIN
+    SELECT coalesce(trim(b.subtitle)::jsonb, '{}'::jsonb)
+    INTO v_charge_map
+    FROM public.banners b
+    WHERE b.key = 'category_delivery_charges'
+    LIMIT 1;
+  EXCEPTION WHEN OTHERS THEN
+    v_charge_map := '{}'::jsonb;
+  END;
+  v_charge_map := coalesce(v_charge_map, '{}'::jsonb);
+
+  -- Pass 1: Validate every item, enforce aggregated stock across sizes, and recalculate subtotal + category delivery charges from DB
   FOR v_product IN
     SELECT
       p.id,
@@ -713,11 +729,19 @@ BEGIN
       p.sale_price,
       p.stock,
       p.is_active,
+      p.category_id,
+      p.subcategory_id,
+      cat.delivery_charge AS cat_delivery_charge,
+      sub.delivery_charge AS sub_delivery_charge,
       sum((elem->>'qty')::int) AS total_qty,
       min((elem->>'qty')::int) AS min_qty
     FROM jsonb_array_elements(v_items) elem
     LEFT JOIN public.products p ON p.id = (elem->>'product_id')::uuid
-    GROUP BY p.id, p.name, p.price, p.sale_price, p.stock, p.is_active
+    LEFT JOIN public.categories cat ON cat.id = p.category_id
+    LEFT JOIN public.categories sub ON sub.id = p.subcategory_id
+    GROUP BY
+      p.id, p.name, p.price, p.sale_price, p.stock, p.is_active,
+      p.category_id, p.subcategory_id, cat.delivery_charge, sub.delivery_charge
   LOOP
     IF coalesce(v_product.min_qty, 0) <= 0 THEN
       RAISE EXCEPTION 'Item quantity must be at least 1.' USING ERRCODE = '22023';
@@ -738,6 +762,27 @@ BEGIN
     END;
 
     v_subtotal := v_subtotal + (v_unit_price * v_product.total_qty);
+
+    v_sub_charge := 0;
+    IF v_product.subcategory_id IS NOT NULL THEN
+      IF v_charge_map ? (v_product.subcategory_id::text) THEN
+        v_sub_charge := GREATEST(0, coalesce((v_charge_map->>(v_product.subcategory_id::text))::numeric, 0));
+      ELSE
+        v_sub_charge := GREATEST(0, coalesce(v_product.sub_delivery_charge, 0));
+      END IF;
+    END IF;
+
+    v_cat_charge := 0;
+    IF v_product.category_id IS NOT NULL THEN
+      IF v_charge_map ? (v_product.category_id::text) THEN
+        v_cat_charge := GREATEST(0, coalesce((v_charge_map->>(v_product.category_id::text))::numeric, 0));
+      ELSE
+        v_cat_charge := GREATEST(0, coalesce(v_product.cat_delivery_charge, 0));
+      END IF;
+    END IF;
+
+    v_unit_delivery := CASE WHEN v_sub_charge > 0 THEN v_sub_charge ELSE v_cat_charge END;
+    v_shipping := v_shipping + ROUND(v_unit_delivery * v_product.total_qty, 2);
   END LOOP;
 
   -- Validate coupon server-side
@@ -748,47 +793,6 @@ BEGIN
         USING ERRCODE = '22023';
     END IF;
     v_discount := coalesce((v_coupon_result->>'discount')::numeric, 0);
-  END IF;
-
-  -- Compute shipping from shipping_zones (Tamil Nadu = 0, fallback to Other Indian States)
-  SELECT sz.charge
-  INTO v_zone_charge
-  FROM public.shipping_zones sz
-  WHERE sz.is_active = true
-    AND EXISTS (
-      SELECT 1
-      FROM unnest(sz.states) st
-      WHERE lower(replace(st, ' ', '')) = lower(replace(v_state, ' ', ''))
-    )
-  ORDER BY sz.charge ASC
-  LIMIT 1;
-
-  IF v_zone_charge IS NULL THEN
-    -- Fallback to default zone (empty states array or named 'Other Indian States')
-    SELECT sz.charge
-    INTO v_zone_charge
-    FROM public.shipping_zones sz
-    WHERE sz.is_active = true
-      AND (cardinality(sz.states) = 0 OR lower(sz.name) LIKE '%other%')
-    ORDER BY sz.charge ASC
-    LIMIT 1;
-  END IF;
-
-  v_shipping := coalesce(v_zone_charge, 100);
-
-  -- Apply free-delivery threshold if enabled in settings
-  SELECT coalesce((value)::boolean, false)
-  INTO v_free_enabled
-  FROM public.settings
-  WHERE key = 'free_delivery_enabled';
-
-  SELECT coalesce((value)::numeric, 0)
-  INTO v_free_threshold
-  FROM public.settings
-  WHERE key = 'free_delivery_threshold';
-
-  IF v_free_enabled AND v_free_threshold > 0 AND (v_subtotal - v_discount) >= v_free_threshold THEN
-    v_shipping := 0;
   END IF;
 
   v_total := GREATEST(0, v_subtotal - v_discount) + v_shipping;
@@ -1461,18 +1465,20 @@ SET search_path = public, extensions
 AS $$
 DECLARE
   v_id uuid := nullif(p_payload->>'id', '')::uuid;
+  v_delivery_charge numeric(10, 2) := GREATEST(0, ROUND(coalesce(nullif(p_payload->>'delivery_charge', '')::numeric, 0), 2));
   v_row public.categories%ROWTYPE;
 BEGIN
   PERFORM public.assert_admin(p_token);
 
   IF v_id IS NULL THEN
-    INSERT INTO public.categories (name, slug, parent_id, media_id, sort_order, is_active)
+    INSERT INTO public.categories (name, slug, parent_id, media_id, sort_order, delivery_charge, is_active)
     VALUES (
       trim(p_payload->>'name'),
       lower(trim(p_payload->>'slug')),
       nullif(p_payload->>'parent_id', '')::uuid,
       nullif(p_payload->>'media_id', '')::uuid,
       coalesce((p_payload->>'sort_order')::int, 0),
+      v_delivery_charge,
       coalesce((p_payload->>'is_active')::boolean, true)
     )
     RETURNING * INTO v_row;
@@ -1484,6 +1490,10 @@ BEGIN
       parent_id = nullif(p_payload->>'parent_id', '')::uuid,
       media_id = nullif(p_payload->>'media_id', '')::uuid,
       sort_order = coalesce((p_payload->>'sort_order')::int, sort_order),
+      delivery_charge = CASE
+        WHEN p_payload ? 'delivery_charge' THEN v_delivery_charge
+        ELSE delivery_charge
+      END,
       is_active = coalesce((p_payload->>'is_active')::boolean, is_active)
     WHERE id = v_id
     RETURNING * INTO v_row;

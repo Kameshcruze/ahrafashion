@@ -76,6 +76,7 @@ export interface DbCategory {
   parent_id: string | null;
   media_id: string | null;
   sort_order: number;
+  delivery_charge?: number;
   is_active: boolean;
   created_at: string;
 }

@@ -30,6 +30,8 @@ export interface CartItem {
   slug: string;
   name: string;
   category: ProductCategory;
+  categoryId?: string;
+  subcategoryId?: string | null;
   price: number;
   salePrice: number | null;
   size: string | null;

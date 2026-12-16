@@ -55,6 +55,8 @@ export function ProductCard({ product, showAddToCart = true }: ProductCardProps)
       slug: product.slug,
       name: product.name,
       category: product.categorySlug,
+      categoryId: product.categoryId,
+      subcategoryId: product.subcategoryId,
       price: product.price,
       salePrice: product.salePrice,
       size: defaultSize,

@@ -3,10 +3,15 @@ import assert from 'node:assert/strict';
 import {
   buildWhatsAppOrderMessage,
   buildWhatsAppOrderUrl,
+  computeCategoryDeliveryShipping,
   computeZoneShipping,
   DEFAULT_WHATSAPP_NUMBER,
+  encodeCategoryDeliveryMap,
   formatWhatsAppPhone,
   INDIAN_STATES,
+  normalizeDeliveryCharge,
+  parseCategoryDeliveryMap,
+  resolveProductDeliveryCharge,
   validateDeliveryDetails,
 } from './checkout';
 import type { DbShippingZone } from '../types/database';
@@ -173,3 +178,79 @@ test('buildWhatsAppOrderMessage and buildWhatsAppOrderUrl include required order
   assert.ok(url.startsWith('https://wa.me/919585262522?text='));
   assert.ok(decodeURIComponent(url.split('?text=')[1]).includes('Shipping: Free'));
 });
+
+test('computeCategoryDeliveryShipping calculates per-category fees × item quantity', () => {
+  const categories = [
+    { id: 'cat-jewellery', name: 'Jewellery', slug: 'jewellery', parentId: null, deliveryCharge: 5 },
+    { id: 'cat-necklace', name: 'Necklace', slug: 'necklace', parentId: 'cat-jewellery', deliveryCharge: 10 },
+    { id: 'cat-earrings', name: 'Earrings', slug: 'earrings', parentId: 'cat-jewellery', deliveryCharge: 0 },
+    { id: 'cat-tshirt', name: 'T-Shirt', slug: 't-shirt', parentId: null, deliveryCharge: 20 },
+  ];
+
+  const products = [
+    { id: 'prod-necklace', categoryId: 'cat-jewellery', subcategoryId: 'cat-necklace', categorySlug: 'jewellery' },
+    { id: 'prod-earring', categoryId: 'cat-jewellery', subcategoryId: 'cat-earrings', categorySlug: 'jewellery' },
+    { id: 'prod-tshirt', categoryId: 'cat-tshirt', subcategoryId: null, categorySlug: 't-shirt' },
+  ];
+
+  // 10 Necklaces @ ₹10 = ₹100
+  const necklacesQuote = computeCategoryDeliveryShipping({
+    items: [{ productId: 'prod-necklace', quantity: 10 }],
+    categories,
+    products,
+  });
+  assert.equal(necklacesQuote.totalCharge, 100);
+  assert.equal(necklacesQuote.isFree, false);
+  assert.equal(necklacesQuote.breakdown.length, 1);
+  assert.equal(necklacesQuote.breakdown[0].categoryName, 'Necklace');
+  assert.equal(necklacesQuote.breakdown[0].lineTotal, 100);
+
+  // 5 T-Shirts @ ₹20 = ₹100
+  const tshirtQuote = computeCategoryDeliveryShipping({
+    items: [{ productId: 'prod-tshirt', quantity: 5 }],
+    categories,
+    products,
+  });
+  assert.equal(tshirtQuote.totalCharge, 100);
+  assert.equal(tshirtQuote.isFree, false);
+
+  // Combined cart: 10 Necklaces (₹100) + 5 T-Shirts (₹100) = ₹200
+  const combinedQuote = computeCategoryDeliveryShipping({
+    items: [
+      { productId: 'prod-necklace', quantity: 10 },
+      { productId: 'prod-tshirt', quantity: 5 },
+    ],
+    categories,
+    products,
+  });
+  assert.equal(combinedQuote.totalCharge, 200);
+  assert.equal(combinedQuote.totalBillableUnits, 15);
+  assert.equal(combinedQuote.breakdown.length, 2);
+
+  // Subcategory with ₹0 inherits parent category delivery charge (2 × ₹5 = ₹10)
+  const inheritedQuote = computeCategoryDeliveryShipping({
+    items: [{ productId: 'prod-earring', quantity: 2 }],
+    categories,
+    products,
+  });
+  assert.equal(inheritedQuote.totalCharge, 10);
+});
+
+test('normalizeDeliveryCharge and category delivery map encode/parse safely', () => {
+  assert.equal(normalizeDeliveryCharge(-15), 0);
+  assert.equal(normalizeDeliveryCharge('not-a-number'), 0);
+  assert.equal(normalizeDeliveryCharge('10'), 10);
+  assert.equal(normalizeDeliveryCharge(25.556), 25.56);
+
+  const encoded = encodeCategoryDeliveryMap({ 'cat-1': 10, 'cat-2': -5, ' ': 99 });
+  const parsed = parseCategoryDeliveryMap(encoded);
+  assert.deepEqual(parsed, { 'cat-1': 10, 'cat-2': 0 });
+  assert.deepEqual(parseCategoryDeliveryMap('invalid-json'), {});
+
+  const resolvedBySlug = resolveProductDeliveryCharge({
+    categorySlug: 't-shirt',
+    categories: [{ id: 'cat-tshirt', name: 'T-Shirt', slug: 't-shirt', deliveryCharge: 20 }],
+  });
+  assert.equal(resolvedBySlug.unitCharge, 20);
+});
+

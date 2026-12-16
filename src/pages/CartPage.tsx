@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ChevronRight,
@@ -11,8 +11,11 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { useToast } from '../context/ToastContext';
-import { validateCouponCode } from '../lib/storefrontApi';
+import { fetchCategories, fetchProducts, validateCouponCode } from '../lib/storefrontApi';
+import { SEED_CATEGORIES, SEED_PRODUCTS, type StorefrontCategory } from '../data/seedCatalog';
+import type { StorefrontProduct } from '../utils/catalogFilter';
 import { formatINR, getEffectivePrice } from '../utils/cart';
+import { computeCategoryDeliveryShipping } from '../utils/checkout';
 import { StorageImage } from '../components/ui/StorageImage';
 
 export const APPLIED_COUPON_STORAGE_KEY = 'ahra_applied_coupon_v1';
@@ -27,6 +30,9 @@ export function CartPage() {
   const { cartItems, cartCount, cartSubtotal, updateQuantity, removeFromCart } = useStore();
   const { showToast } = useToast();
 
+  const [categories, setCategories] = useState<StorefrontCategory[]>(SEED_CATEGORIES);
+  const [products, setProducts] = useState<StorefrontProduct[]>(SEED_PRODUCTS);
+
   const [couponInput, setCouponInput] = useState('');
   const [couponLoading, setCouponLoading] = useState(false);
   const [couponError, setCouponError] = useState('');
@@ -38,6 +44,22 @@ export function CartPage() {
       return null;
     }
   });
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([fetchCategories(), fetchProducts()])
+      .then(([cats, prods]) => {
+        if (!active) return;
+        setCategories(cats);
+        setProducts(prods);
+      })
+      .catch(() => {
+        // Keep defaults if fetch fails
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleApplyCoupon = async (event: FormEvent) => {
     event.preventDefault();
@@ -82,7 +104,16 @@ export function CartPage() {
   };
 
   const discountAmount = appliedCoupon ? Math.min(cartSubtotal, appliedCoupon.discount) : 0;
-  const total = Math.max(0, cartSubtotal - discountAmount);
+  const deliveryQuote = useMemo(
+    () =>
+      computeCategoryDeliveryShipping({
+        items: cartItems,
+        categories,
+        products,
+      }),
+    [cartItems, categories, products],
+  );
+  const total = Math.max(0, cartSubtotal - discountAmount) + deliveryQuote.totalCharge;
 
   return (
     <div className="bg-cream min-h-[70vh]">
@@ -291,11 +322,31 @@ export function CartPage() {
                   )}
 
                   <div className="flex justify-between items-start gap-2">
-                    <span className="text-muted">Shipping</span>
-                    <span className="text-xs font-bold text-espresso text-right">
-                      Calculated at checkout
+                    <span className="text-muted">Delivery Charges</span>
+                    <span
+                      data-testid="cart-shipping-value"
+                      className={`font-bold tabular-nums text-right ${
+                        deliveryQuote.isFree ? 'text-success' : 'text-price'
+                      }`}
+                    >
+                      {deliveryQuote.isFree ? 'Free' : formatINR(deliveryQuote.totalCharge)}
                     </span>
                   </div>
+
+                  {deliveryQuote.breakdown.length > 0 && (
+                    <div className="space-y-1 pl-2 border-l-2 border-gold/40 text-[11px] text-muted">
+                      {deliveryQuote.breakdown.map((entry) => (
+                        <div key={`${entry.categoryId}-${entry.unitCharge}`} className="flex justify-between gap-2">
+                          <span className="truncate">
+                            {entry.categoryName} ({entry.quantity} × {formatINR(entry.unitCharge)})
+                          </span>
+                          <span className="font-bold text-espresso tabular-nums shrink-0">
+                            {formatINR(entry.lineTotal)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex justify-between items-baseline text-lg font-bold text-espresso">
@@ -308,8 +359,8 @@ export function CartPage() {
                 <p className="flex items-start gap-2 text-xs text-muted bg-beige border border-border rounded-[4px] p-3">
                   <Info className="w-4 h-4 text-gold-dark shrink-0 mt-0.5" aria-hidden="true" />
                   <span>
-                    Free delivery in Tamil Nadu; extra shipping charges apply for other states. UPI
-                    Only &amp; No COD.
+                    Delivery charges are calculated per item based on product category. UPI Only
+                    &amp; No COD.
                   </span>
                 </p>
 

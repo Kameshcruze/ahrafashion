@@ -39,6 +39,12 @@ import {
   sanitizeSlideNavigationLink,
 } from '../utils/heroCarousel';
 import {
+  CATEGORY_DELIVERY_BANNER_KEY,
+  encodeCategoryDeliveryMap,
+  normalizeDeliveryCharge,
+  parseCategoryDeliveryMap,
+} from '../utils/checkout';
+import {
   extractEdgeFunctionError,
   logUploadStageError,
   sanitizeSignedStoragePath,
@@ -52,6 +58,7 @@ export const ADMIN_SESSION_STORAGE_KEY = 'ahra_admin_session_v1';
 export const ADMIN_SESSION_EXPIRED_EVENT = 'ahra:admin-session-expired';
 const PREVIEW_ORDERS_SYNC_KEY = 'ahra_preview_orders_v1';
 const PREVIEW_STOCK_SYNC_KEY = 'ahra_preview_stock_v1';
+const PREVIEW_CATEGORIES_SYNC_KEY = 'ahra_preview_categories_v1';
 const UUID_TOKEN_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export class AdminSessionExpiredError extends Error {
@@ -218,6 +225,7 @@ function initPreviewStore(): PreviewAdminStore {
       parent_id: c.parentId,
       media_id: c.mediaPath ? mid : null,
       sort_order: c.sortOrder,
+      delivery_charge: normalizeDeliveryCharge(c.deliveryCharge),
       is_active: true,
       created_at: createDaysAgoIso(60),
       storage_path: c.mediaPath,
@@ -634,12 +642,31 @@ function getPreviewStore(): PreviewAdminStore {
             }
           }
         }
+        const rawCats = window.sessionStorage.getItem(PREVIEW_CATEGORIES_SYNC_KEY);
+        if (rawCats) {
+          const savedCats = JSON.parse(rawCats) as AdminCategoryRow[];
+          if (Array.isArray(savedCats) && savedCats.length > 0) {
+            previewStoreSingleton.categories = savedCats.map((c) => ({
+              ...c,
+              delivery_charge: normalizeDeliveryCharge(c.delivery_charge),
+            }));
+          }
+        }
       } catch {
         // Ignore storage errors
       }
     }
   }
   return previewStoreSingleton;
+}
+
+function persistPreviewCategoriesToSession(categories: AdminCategoryRow[]) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(PREVIEW_CATEGORIES_SYNC_KEY, JSON.stringify(categories));
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 function persistPreviewOrdersToSession(orders: AdminOrderDetail[]) {
@@ -674,6 +701,16 @@ export function getPreviewStockOverride(productId: string): number | null {
   const store = getPreviewStore();
   const found = store.products.find((p) => p.id === productId);
   return found ? found.stock : null;
+}
+
+export function getPreviewCategories(): AdminCategoryRow[] {
+  const store = getPreviewStore();
+  return [...store.categories].sort((a, b) => a.sort_order - b.sort_order);
+}
+
+export function getPreviewProducts(): AdminProductRow[] {
+  const store = getPreviewStore();
+  return [...store.products];
 }
 
 export function getPreviewHeroSlides(): AdminHeroSlideRow[] {
@@ -1398,22 +1435,35 @@ export async function adminUpdateStock(
 
 export async function adminListCategories(token: string): Promise<AdminCategoryRow[]> {
   if (isSupabaseConfigured && supabase) {
-    // Public read on active categories + join media; for admin we fetch all readable categories
-    const { data, error } = await supabase
-      .from('categories')
-      .select('id, name, slug, parent_id, media_id, sort_order, is_active, created_at, media:media_id(storage_path, thumb_path)')
-      .order('sort_order', { ascending: true });
+    // Public read on active categories + join media; also read banner mirror for delivery charges
+    const [{ data, error }, { data: chargeBanner }] = await Promise.all([
+      supabase
+        .from('categories')
+        .select('*, media:media_id(storage_path, thumb_path)')
+        .order('sort_order', { ascending: true }),
+      supabase
+        .from('banners')
+        .select('subtitle')
+        .eq('key', CATEGORY_DELIVERY_BANNER_KEY)
+        .maybeSingle(),
+    ]);
     if (error) handleSupabaseRpcError(error);
+    const chargeMap = parseCategoryDeliveryMap(chargeBanner?.subtitle as string | null | undefined);
     return (data ?? []).map((row) => {
       const m = Array.isArray(row.media) ? row.media[0] : row.media;
       const mediaObj = m as { storage_path?: string; thumb_path?: string | null } | null;
+      const id = String(row.id);
+      const rawDbCharge = (row as Record<string, unknown>).delivery_charge;
+      const deliveryCharge =
+        id in chargeMap ? chargeMap[id] : normalizeDeliveryCharge(rawDbCharge);
       return {
-        id: String(row.id),
+        id,
         name: String(row.name),
         slug: String(row.slug),
         parent_id: (row.parent_id as string | null) ?? null,
         media_id: (row.media_id as string | null) ?? null,
         sort_order: Number(row.sort_order ?? 0),
+        delivery_charge: deliveryCharge,
         is_active: Boolean(row.is_active),
         created_at: String(row.created_at ?? ''),
         storage_path: mediaObj?.storage_path ?? null,
@@ -1423,7 +1473,12 @@ export async function adminListCategories(token: string): Promise<AdminCategoryR
   }
 
   const store = assertPreviewToken(token);
-  return [...store.categories].sort((a, b) => a.sort_order - b.sort_order);
+  return [...store.categories]
+    .map((c) => ({
+      ...c,
+      delivery_charge: normalizeDeliveryCharge(c.delivery_charge),
+    }))
+    .sort((a, b) => a.sort_order - b.sort_order);
 }
 
 export async function adminUpsertCategory(
@@ -1435,16 +1490,53 @@ export async function adminUpsertCategory(
     parent_id?: string | null;
     media_id?: string | null;
     sort_order: number;
+    delivery_charge?: number;
     is_active: boolean;
   },
 ): Promise<DbCategory> {
+  const normalizedCharge = normalizeDeliveryCharge(payload.delivery_charge);
+
   if (isSupabaseConfigured && supabase) {
     const { data, error } = await supabase.rpc('admin_upsert_category', {
       p_token: token,
-      p_payload: payload,
+      p_payload: {
+        ...payload,
+        delivery_charge: normalizedCharge,
+      },
     });
     if (error) handleSupabaseRpcError(error);
-    return data as DbCategory;
+
+    const savedCategory = data as DbCategory;
+    if (savedCategory?.id) {
+      const { data: chargeBanner } = await supabase
+        .from('banners')
+        .select('subtitle')
+        .eq('key', CATEGORY_DELIVERY_BANNER_KEY)
+        .maybeSingle();
+      const chargeMap = parseCategoryDeliveryMap(
+        chargeBanner?.subtitle as string | null | undefined,
+      );
+      chargeMap[savedCategory.id] = normalizedCharge;
+
+      const { error: bannerError } = await supabase.rpc('admin_upsert_banner', {
+        p_token: token,
+        p_payload: {
+          key: CATEGORY_DELIVERY_BANNER_KEY,
+          title: 'Category Delivery Charges',
+          subtitle: encodeCategoryDeliveryMap(chargeMap),
+          button_text: '0',
+          button_link: '/collections',
+          media_id: null,
+        },
+      });
+      if (bannerError) handleSupabaseRpcError(bannerError);
+      return {
+        ...savedCategory,
+        delivery_charge: normalizedCharge,
+      };
+    }
+
+    return savedCategory;
   }
 
   const store = assertPreviewToken(token);
@@ -1459,11 +1551,13 @@ export async function adminUpsertCategory(
       parent_id: payload.parent_id || null,
       media_id: payload.media_id || null,
       sort_order: payload.sort_order,
+      delivery_charge: normalizedCharge,
       is_active: payload.is_active,
       storage_path: mediaRec?.storage_path ?? (payload.media_id ? store.categories[idx].storage_path : null),
       thumb_path: mediaRec?.thumb_path ?? null,
       preview_url: mediaRec?.preview_url ?? store.categories[idx].preview_url ?? null,
     };
+    persistPreviewCategoriesToSession(store.categories);
     return store.categories[idx];
   }
 
@@ -1474,6 +1568,7 @@ export async function adminUpsertCategory(
     parent_id: payload.parent_id || null,
     media_id: payload.media_id || null,
     sort_order: payload.sort_order,
+    delivery_charge: normalizedCharge,
     is_active: payload.is_active,
     created_at: new Date().toISOString(),
     storage_path: mediaRec?.storage_path ?? null,
@@ -1481,6 +1576,7 @@ export async function adminUpsertCategory(
     preview_url: mediaRec?.preview_url ?? null,
   };
   store.categories.push(created);
+  persistPreviewCategoriesToSession(store.categories);
   return created;
 }
 
@@ -1506,6 +1602,33 @@ export async function adminDeleteCategory(token: string, categoryId: string): Pr
       }
       handleSupabaseRpcError(error);
     }
+
+    try {
+      const { data: chargeBanner } = await supabase
+        .from('banners')
+        .select('subtitle')
+        .eq('key', CATEGORY_DELIVERY_BANNER_KEY)
+        .maybeSingle();
+      const chargeMap = parseCategoryDeliveryMap(
+        chargeBanner?.subtitle as string | null | undefined,
+      );
+      if (categoryId in chargeMap) {
+        delete chargeMap[categoryId];
+        await supabase.rpc('admin_upsert_banner', {
+          p_token: token,
+          p_payload: {
+            key: CATEGORY_DELIVERY_BANNER_KEY,
+            title: 'Category Delivery Charges',
+            subtitle: encodeCategoryDeliveryMap(chargeMap),
+            button_text: '0',
+            button_link: '/collections',
+            media_id: null,
+          },
+        });
+      }
+    } catch {
+      // Ignore best-effort cleanup error
+    }
     return;
   }
   const store = assertPreviewToken(token);
@@ -1522,6 +1645,7 @@ export async function adminDeleteCategory(token: string, categoryId: string): Pr
   store.categories = store.categories
     .filter((c) => c.id !== categoryId)
     .map((c) => (c.parent_id === categoryId ? { ...c, parent_id: null } : c));
+  persistPreviewCategoriesToSession(store.categories);
 }
 
 // ============================================================================
@@ -2028,7 +2152,11 @@ export async function adminListBanners(token: string): Promise<AdminBannerRow[]>
       .select('id, key, title, subtitle, button_text, button_link, media_id, updated_at, media:media_id(storage_path)');
     if (error) handleSupabaseRpcError(error);
     return (data ?? [])
-      .filter((r) => String(r.key) !== HERO_CAROUSEL_BANNER_KEY)
+      .filter(
+        (r) =>
+          String(r.key) !== HERO_CAROUSEL_BANNER_KEY &&
+          String(r.key) !== CATEGORY_DELIVERY_BANNER_KEY,
+      )
       .map((r) => {
         const m = Array.isArray(r.media) ? r.media[0] : r.media;
         return {
@@ -2045,7 +2173,9 @@ export async function adminListBanners(token: string): Promise<AdminBannerRow[]>
       });
   }
   const store = assertPreviewToken(token);
-  return store.banners.filter((b) => b.key !== HERO_CAROUSEL_BANNER_KEY);
+  return store.banners.filter(
+    (b) => b.key !== HERO_CAROUSEL_BANNER_KEY && b.key !== CATEGORY_DELIVERY_BANNER_KEY,
+  );
 }
 
 export async function adminUpsertBanner(

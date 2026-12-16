@@ -18,21 +18,24 @@ import {
 import { useStore } from '../context/StoreContext';
 import { useToast } from '../context/ToastContext';
 import {
+  fetchCategories,
+  fetchProducts,
   fetchPublicSettings,
-  fetchShippingZones,
   placeCustomerOrder,
   validateCouponCode,
 } from '../lib/storefrontApi';
 import {
+  SEED_CATEGORIES,
+  SEED_PRODUCTS,
   SEED_PUBLIC_SETTINGS,
-  SEED_SHIPPING_ZONES,
   type PublicStoreSettings,
+  type StorefrontCategory,
 } from '../data/seedCatalog';
-import type { DbShippingZone } from '../types/database';
+import type { StorefrontProduct } from '../utils/catalogFilter';
 import { formatINR, getEffectivePrice } from '../utils/cart';
 import {
   buildWhatsAppOrderUrl,
-  computeZoneShipping,
+  computeCategoryDeliveryShipping,
   INDIAN_STATES,
   LAST_ORDER_CONFIRMATION_STORAGE_KEY,
   SAVED_ADDRESS_STORAGE_KEY,
@@ -123,7 +126,8 @@ export function CheckoutPage() {
   );
   const [fieldErrors, setFieldErrors] = useState<DeliveryFieldErrors>({});
 
-  const [shippingZones, setShippingZones] = useState<DbShippingZone[]>(SEED_SHIPPING_ZONES);
+  const [categories, setCategories] = useState<StorefrontCategory[]>(SEED_CATEGORIES);
+  const [products, setProducts] = useState<StorefrontProduct[]>(SEED_PRODUCTS);
   const [settings, setSettings] = useState<PublicStoreSettings>(SEED_PUBLIC_SETTINGS);
 
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCouponState | null>(() => {
@@ -141,13 +145,14 @@ export function CheckoutPage() {
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // Load live shipping_zones and public settings from Supabase
+  // Load live categories, products, and public settings from Supabase
   useEffect(() => {
     let active = true;
-    Promise.all([fetchShippingZones(), fetchPublicSettings()])
-      .then(([zones, publicSettings]) => {
+    Promise.all([fetchCategories(), fetchProducts(), fetchPublicSettings()])
+      .then(([cats, prods, publicSettings]) => {
         if (!active) return;
-        setShippingZones(zones);
+        setCategories(cats);
+        setProducts(prods);
         setSettings(publicSettings);
       })
       .catch(() => {
@@ -188,25 +193,17 @@ export function CheckoutPage() {
   const discountAmount = appliedCoupon ? Math.min(cartSubtotal, appliedCoupon.discount) : 0;
   const netSubtotal = Math.max(0, cartSubtotal - discountAmount);
 
-  const shippingQuote = useMemo(
+  const deliveryQuote = useMemo(
     () =>
-      computeZoneShipping({
-        state: details.state,
-        shippingZones,
-        netSubtotal,
-        freeDeliveryEnabled: settings.free_delivery_enabled,
-        freeDeliveryThreshold: settings.free_delivery_threshold,
+      computeCategoryDeliveryShipping({
+        items: cartItems,
+        categories,
+        products,
       }),
-    [
-      details.state,
-      shippingZones,
-      netSubtotal,
-      settings.free_delivery_enabled,
-      settings.free_delivery_threshold,
-    ],
+    [cartItems, categories, products],
   );
 
-  const estimatedTotal = netSubtotal + (shippingQuote?.charge ?? 0);
+  const estimatedTotal = netSubtotal + deliveryQuote.totalCharge;
 
   const updateField = <K extends keyof DeliveryDetails>(field: K, value: DeliveryDetails[K]) => {
     setDetails((prev) => ({ ...prev, [field]: value }));
@@ -762,29 +759,21 @@ export function CheckoutPage() {
                     )}
                   </div>
 
-                  {/* Live shipping badge when state selected */}
+                  {/* Live per-category delivery charges badge */}
                   <div className="flex items-end">
-                    {shippingQuote ? (
-                      <div className="w-full h-11 px-3.5 rounded-[4px] bg-beige/70 border border-border flex items-center justify-between text-xs">
-                        <span className="inline-flex items-center gap-1.5 text-espresso font-bold">
-                          <Truck className="w-4 h-4 text-gold-dark shrink-0" aria-hidden="true" />
-                          <span>
-                            {shippingQuote.estDaysMin}–{shippingQuote.estDaysMax} business days
-                          </span>
-                        </span>
-                        <span
-                          className={`font-bold tabular-nums ${
-                            shippingQuote.isFree ? 'text-success' : 'text-price'
-                          }`}
-                        >
-                          {shippingQuote.isFree ? 'Free' : formatINR(shippingQuote.charge)}
-                        </span>
-                      </div>
-                    ) : (
-                      <p className="text-xs text-muted pb-2">
-                        Choose your state to preview live shipping charges.
-                      </p>
-                    )}
+                    <div className="w-full h-11 px-3.5 rounded-[4px] bg-beige/70 border border-border flex items-center justify-between text-xs">
+                      <span className="inline-flex items-center gap-1.5 text-espresso font-bold">
+                        <Truck className="w-4 h-4 text-gold-dark shrink-0" aria-hidden="true" />
+                        <span>Delivery Charges</span>
+                      </span>
+                      <span
+                        className={`font-bold tabular-nums ${
+                          deliveryQuote.isFree ? 'text-success' : 'text-price'
+                        }`}
+                      >
+                        {deliveryQuote.isFree ? 'Free' : formatINR(deliveryQuote.totalCharge)}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
@@ -1022,21 +1011,29 @@ export function CheckoutPage() {
                     </div>
                   )}
                   <div className="flex justify-between">
-                    <span className="text-muted">
-                      Shipping ({details.state || 'Select state'})
-                    </span>
+                    <span className="text-muted">Delivery Charges</span>
                     <span
                       className={`font-bold tabular-nums ${
-                        shippingQuote?.isFree ? 'text-success' : 'text-price'
+                        deliveryQuote.isFree ? 'text-success' : 'text-price'
                       }`}
                     >
-                      {shippingQuote
-                        ? shippingQuote.isFree
-                          ? 'Free'
-                          : formatINR(shippingQuote.charge)
-                        : '—'}
+                      {deliveryQuote.isFree ? 'Free' : formatINR(deliveryQuote.totalCharge)}
                     </span>
                   </div>
+                  {deliveryQuote.breakdown.length > 0 && (
+                    <div className="space-y-1 pl-2 border-l-2 border-gold/40 text-xs text-muted">
+                      {deliveryQuote.breakdown.map((entry) => (
+                        <div key={`${entry.categoryId}-${entry.unitCharge}`} className="flex justify-between gap-2">
+                          <span>
+                            {entry.categoryName} ({entry.quantity} × {formatINR(entry.unitCharge)})
+                          </span>
+                          <span className="font-bold text-espresso tabular-nums">
+                            {formatINR(entry.lineTotal)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <div className="pt-2 mt-2 border-t border-border flex justify-between text-base font-bold text-espresso">
                     <span>Total Payable via UPI</span>
                     <span className="text-price tabular-nums">{formatINR(estimatedTotal)}</span>
@@ -1180,27 +1177,30 @@ export function CheckoutPage() {
                 )}
 
                 <div className="flex justify-between items-start gap-2">
-                  <span className="text-muted">Shipping</span>
+                  <span className="text-muted">Delivery Charges</span>
                   <span
                     data-testid="checkout-shipping-value"
                     className={`font-bold tabular-nums text-right ${
-                      shippingQuote?.isFree ? 'text-success' : 'text-price'
+                      deliveryQuote.isFree ? 'text-success' : 'text-price'
                     }`}
                   >
-                    {!shippingQuote
-                      ? 'Select state'
-                      : shippingQuote.isFree
-                        ? 'Free'
-                        : formatINR(shippingQuote.charge)}
+                    {deliveryQuote.isFree ? 'Free' : formatINR(deliveryQuote.totalCharge)}
                   </span>
                 </div>
 
-                {shippingQuote && (
-                  <p className="text-[11px] text-muted">
-                    {shippingQuote.freeThresholdApplied
-                      ? `Free delivery unlocked (order above ${formatINR(settings.free_delivery_threshold)}).`
-                      : `${shippingQuote.zoneName} · Est. ${shippingQuote.estDaysMin}–${shippingQuote.estDaysMax} business days`}
-                  </p>
+                {deliveryQuote.breakdown.length > 0 && (
+                  <div className="space-y-1 pl-2 border-l-2 border-gold/40 text-[11px] text-muted">
+                    {deliveryQuote.breakdown.map((entry) => (
+                      <div key={`${entry.categoryId}-${entry.unitCharge}`} className="flex justify-between gap-2">
+                        <span className="truncate">
+                          {entry.categoryName} ({entry.quantity} × {formatINR(entry.unitCharge)})
+                        </span>
+                        <span className="font-bold text-espresso tabular-nums shrink-0">
+                          {formatINR(entry.lineTotal)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
 
@@ -1221,7 +1221,7 @@ export function CheckoutPage() {
                 <p className="flex items-start gap-2">
                   <Info className="w-4 h-4 text-gold-dark shrink-0 mt-0.5" aria-hidden="true" />
                   <span>
-                    Tamil Nadu Free Delivery &middot; Other States extra shipping charges &middot;
+                    All over India delivery &middot; Per-category delivery charges apply &middot;
                     UPI Only &amp; No COD.
                   </span>
                 </p>

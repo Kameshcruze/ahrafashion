@@ -9,6 +9,7 @@ export interface StorefrontCategory {
   parentSlug: string | null;
   mediaPath: string | null;
   sortOrder: number;
+  deliveryCharge: number;
 }
 
 export interface StorefrontHeroSlide {
@@ -126,6 +127,7 @@ export const SEED_CATEGORIES: StorefrontCategory[] = [
     parentSlug: null,
     mediaPath: 'products/royal-kundan-necklace-set.webp',
     sortOrder: 1,
+    deliveryCharge: 0,
   },
   {
     id: '20000000-0000-4000-8000-000000000201',
@@ -135,6 +137,7 @@ export const SEED_CATEGORIES: StorefrontCategory[] = [
     parentSlug: 'jewellery',
     mediaPath: 'products/royal-kundan-necklace-set.webp',
     sortOrder: 1,
+    deliveryCharge: 0,
   },
   {
     id: '20000000-0000-4000-8000-000000000202',
@@ -144,6 +147,7 @@ export const SEED_CATEGORIES: StorefrontCategory[] = [
     parentSlug: 'jewellery',
     mediaPath: 'products/temple-jhumka-earrings.webp',
     sortOrder: 2,
+    deliveryCharge: 0,
   },
   {
     id: '20000000-0000-4000-8000-000000000203',
@@ -153,6 +157,7 @@ export const SEED_CATEGORIES: StorefrontCategory[] = [
     parentSlug: 'jewellery',
     mediaPath: 'products/antique-gold-bangles-set.webp',
     sortOrder: 3,
+    deliveryCharge: 0,
   },
   {
     id: '20000000-0000-4000-8000-000000000204',
@@ -162,6 +167,7 @@ export const SEED_CATEGORIES: StorefrontCategory[] = [
     parentSlug: 'jewellery',
     mediaPath: 'products/bridal-pearl-choker-set.webp',
     sortOrder: 4,
+    deliveryCharge: 0,
   },
 ];
 

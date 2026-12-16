@@ -12,6 +12,8 @@ import {
   type AdminProductRow,
 } from '../../lib/adminApi';
 import { resolveProductHasSizes, slugifyText } from '../../utils/adminHelpers';
+import { formatINR } from '../../utils/cart';
+import { normalizeDeliveryCharge } from '../../utils/checkout';
 import { ImageUploader, type UploadedImageItem } from '../../components/admin/ImageUploader';
 import { StorageImage } from '../../components/ui/StorageImage';
 import { ConfirmDeleteModal } from '../../components/admin/ConfirmDeleteModal';
@@ -30,6 +32,7 @@ export function AdminCategoriesPage() {
   const [slug, setSlug] = useState('');
   const [parentId, setParentId] = useState('');
   const [sortOrder, setSortOrder] = useState('1');
+  const [deliveryCharge, setDeliveryCharge] = useState('0');
   const [isActive, setIsActive] = useState(true);
   const [imageItems, setImageItems] = useState<UploadedImageItem[]>([]);
 
@@ -89,6 +92,7 @@ export function AdminCategoriesPage() {
     setSlug('');
     setParentId('');
     setSortOrder(String(categories.length + 1));
+    setDeliveryCharge('0');
     setIsActive(true);
     setImageItems([]);
   };
@@ -99,6 +103,7 @@ export function AdminCategoriesPage() {
     setSlug(cat.slug);
     setParentId(cat.parent_id ?? '');
     setSortOrder(String(cat.sort_order));
+    setDeliveryCharge(String(normalizeDeliveryCharge(cat.delivery_charge)));
     setIsActive(cat.is_active);
     setImageItems(
       cat.media_id && cat.storage_path
@@ -127,6 +132,7 @@ export function AdminCategoriesPage() {
         parent_id: parentId || null,
         media_id: imageItems[0]?.media_id ?? null,
         sort_order: Number(sortOrder) || 0,
+        delivery_charge: normalizeDeliveryCharge(deliveryCharge),
         is_active: isActive,
       });
       showToast({
@@ -324,6 +330,25 @@ export function AdminCategoriesPage() {
             </div>
           </div>
 
+          <div>
+            <label htmlFor="cat-delivery-charge" className="block text-xs font-bold text-espresso mb-1">
+              Delivery Charge per Product (₹)
+            </label>
+            <input
+              id="cat-delivery-charge"
+              type="number"
+              min={0}
+              step="1"
+              value={deliveryCharge}
+              onChange={(e) => setDeliveryCharge(e.target.value)}
+              placeholder="0"
+              className="w-full h-10 px-3 bg-cream/70 border border-border rounded-[4px] text-sm text-espresso tabular-nums focus:border-gold"
+            />
+            <p className="mt-1 text-[11px] text-muted">
+              Extra delivery fee multiplied by item quantity at checkout (e.g. ₹10 × 10 = ₹100).
+            </p>
+          </div>
+
           <label className="flex items-center gap-2 text-xs font-bold text-espresso cursor-pointer">
             <input
               type="checkbox"
@@ -374,7 +399,7 @@ export function AdminCategoriesPage() {
                   <tr className="bg-beige border-b border-border text-[11px] uppercase tracking-wider text-muted">
                     <th className="py-3 px-4 font-bold">Category</th>
                     <th className="py-3 px-3 font-bold">Parent</th>
-                    <th className="py-3 px-3 font-bold">Slug</th>
+                    <th className="py-3 px-3 font-bold">Delivery Fee</th>
                     <th className="py-3 px-3 font-bold">Order</th>
                     <th className="py-3 px-4 font-bold text-right">Actions</th>
                   </tr>
@@ -382,6 +407,7 @@ export function AdminCategoriesPage() {
                 <tbody className="divide-y divide-border/60">
                   {categories.map((cat) => {
                     const parent = categories.find((p) => p.id === cat.parent_id);
+                    const fee = normalizeDeliveryCharge(cat.delivery_charge);
                     return (
                       <tr key={cat.id} className="hover:bg-surface-soft">
                         <td className="py-3 px-4">
@@ -403,11 +429,20 @@ export function AdminCategoriesPage() {
                                 />
                               )}
                             </div>
-                            <span className="font-bold text-espresso">{cat.name}</span>
+                            <div className="min-w-0">
+                              <span className="font-bold text-espresso block">{cat.name}</span>
+                              <span className="font-mono text-[11px] text-muted">{cat.slug}</span>
+                            </div>
                           </div>
                         </td>
                         <td className="py-3 px-3 text-muted">{parent ? parent.name : 'Top Level'}</td>
-                        <td className="py-3 px-3 font-mono text-[11px] text-muted">{cat.slug}</td>
+                        <td className="py-3 px-3 tabular-nums font-bold">
+                          {fee <= 0 ? (
+                            <span className="text-success">Free (₹0)</span>
+                          ) : (
+                            <span className="text-price">{formatINR(fee)} / item</span>
+                          )}
+                        </td>
                         <td className="py-3 px-3 tabular-nums text-muted">{cat.sort_order}</td>
                         <td className="py-3 px-4 text-right">
                           <div className="inline-flex items-center gap-1.5">

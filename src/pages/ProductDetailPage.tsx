@@ -165,6 +165,8 @@ export function ProductDetailPage() {
       slug: product.slug,
       name: product.name,
       category: product.categorySlug,
+      categoryId: product.categoryId,
+      subcategoryId: product.subcategoryId,
       price: product.price,
       salePrice: product.salePrice,
       size: selectedSize || null,
